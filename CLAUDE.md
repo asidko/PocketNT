@@ -16,6 +16,7 @@ want an NDK that Termux lacks.
 2. `~/PocketNT-build/build.sh` makes `PocketNT-Light.apk` from our Java code and kernel; the other native parts come from the official
    APK. After merging a new upstream release, download that APK and change its name in the script.
 3. `adb install -r` keeps Windows and its data, and ends the running Windows. Connecting is in the skill `tablet-adb`.
+   Boox freezes the app after each install ("Activity class does not exist"): `adb shell pm enable com.pocketnt.app.test`.
 
 After a kernel change, run `cmd.exe /c ver` with it before installing.
 
@@ -46,5 +47,10 @@ One Windows per root: close the app first. In the app itself, start a program wi
 
 ## Pull requests
 
-Short and plain: first the problem as a user sees it, then the cause and what changes, then **Tested on** with what was not tested.
-Show Oleks the full text before opening one.
+- **Text**: the problem as a user sees it, then headed one-line bullets for cause and change, then **Tested on** with what was not
+  tested. Show Oleks the full text first. #290 is the model.
+- **Branch**: `git worktree add -b NAME DIR upstream/main`, then apply `git diff upstream/main -- kernel tests` there. Push to `origin`.
+- **Screenshots**: Oleks' newest in `~/storage/pictures/Screenshots`. Commit them to the branch `pr-assets` of `origin` and link them by
+  commit on raw.githubusercontent.com.
+- **Before opening**: install the exact code of the pull request and go through what the user does, from the start. For a clean install,
+  move the program's folders out of `rootfs` instead of deleting them.
