@@ -23,8 +23,8 @@ After a kernel change, run `cmd.exe /c ver` with it before installing.
 ## Test and debug
 
 Without the app and without touching the screen: `~/PocketNT-build/headless.sh` (its first lines list the commands). `push KERNEL`, `run
-SECONDS PROGRAM ARG..` in the background, then `shot OUT.png`, `in "m X Y 0" "m X Y 1" "m X Y 0"` for a click (move, press, release),
-`log OUT`, `stop`. A kernel builds in 25 s for one file. `XENV='POCKETNT_…=…'` passes the kernel's switches.
+SECONDS PROGRAM ARG..` in the background, then `still OUT.png` for the screen once it rests, `click X Y OUT.png` for a click and what comes of
+it, `log OUT`, `stop`. A kernel builds in 25 s for one file. `XENV='POCKETNT_…=…'` passes the kernel's switches.
 
 - **Several at once**: `ROOT=NAME` is a Windows of its own, made by `headless.sh root`; without it, the app's. One Windows per root: close
   the app first. A new root links to the app's files, so a file that Windows writes to must be a copy in it.
@@ -40,6 +40,12 @@ SECONDS PROGRAM ARG..` in the background, then `shot OUT.png`, `in "m X Y 0" "m 
 In the app itself, start a program with `am start -S -n com.pocketnt.app.test/com.pocketnt.app.MainActivity --es run "'C:\...'"` and look
 with `screencap`.
 
+- **A blank or wrong part of a window**: `tools/wins.cpp` lists the windows with their rectangles. What is inside, a modern program describes as a
+  tree of visuals: `tools/dcomp-dump.py COPY_OF_dcomp.cpp` makes a kernel write that tree, and each texture, to files. A type of 2000 or more that
+  the enum there does not name is one we do not draw.
+- **Windows' newer interfaces (WinRT) in a small program**, without headers: `python3 -I tools/re/winmd.py FILE.winmd NAME` lists the GUID and the
+  methods of one; a method's place in the vtable is 6 + its position.
+- **Hard links**: Android refuses `link()` and `FICLONE` in an app's folder, so each further name of a file is a copy and takes its room.
 - **Tests**: `~/PocketNT-build/guest.sh` runs `tests/guest`; `scripts/test_device.sh` needs a root of its own that is not here. Show that a
   new test fails without the fix: keep the kernel from before.
 - **Which program is a process?** `~/PocketNT-build/tools/who.sh`, through `run-as`, prints the command line of each.
@@ -51,8 +57,8 @@ with `screencap`.
   every answer with Wine's `dlls/ntdll/tests`, which run on real Windows too. The `-v` log leaves out all but the last calls.
 - **Misaligned access**: this processor has no LSE2, so ordered and atomic instructions of x64 code fault at odd addresses.
   `kernel/src/unaligned.cpp` replaces those that do it often. Other threads run that code meanwhile: test with several.
-- **Access violation on a page that allows the access**: go by the processor (`fault_esr`), not `si_code`. In a process with several threads this
-  Android kernel says SEGV_MAPERR for a page that only lacks the permission.
+- **Access violation on a page that allows the access**: go by our own records (`AddressSpace`). In a process with several threads this Android
+  kernel says SEGV_MAPERR for every fault, and the processor says "translation" for a guard page and for a page that nobody has touched.
 - **Office** writes its own log to `AppData\Local\Temp\COMPUTER-DATE-TIME.log` (UTF-16, tabs) with the value `EnableLogging` in
   `HKCU\Software\Microsoft\Office\16.0\Common\Logging`; it names the step that failed. Windows' licence service does not run here: documents open
   with Microsoft's `SharedComputerLicensing` and the policy `ViewerMode`. The installer needs about 10 GB free.
