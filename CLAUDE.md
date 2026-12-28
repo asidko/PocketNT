@@ -54,3 +54,12 @@ One Windows per root: close the app first. In the app itself, start a program wi
   commit on raw.githubusercontent.com.
 - **Before opening**: install the exact code of the pull request and go through what the user does, from the start. For a clean install,
   move the program's folders out of `rootfs` instead of deleting them.
+
+## Open work (2026-12-28)
+
+- **#290**, MetaTrader: open, all checks passed. Trading account and live prices not tested.
+- **Branch `numa-node`**, from `upstream/main`: Telegram Desktop starts (#200). ARM64 and x64 open; ARM64 reaches the login. Left: run
+  `answers` on it, agree the text (3 options), open the pull request.
+- **x86 Telegram crashed once**, in the app: c000001d, x86 code of `combase.dll` run as ARM64. 7 later starts were fine. Start it 20 times with
+  the kernel of `numa-node` and with ours (`~/PocketNT-build/tools/many.sh`): if only ours crashes, look at `run_unaligned_atomic` for
+  32-bit programs (`g_wow`) and fix it in #290.
