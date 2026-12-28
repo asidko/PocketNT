@@ -22,14 +22,23 @@ After a kernel change, run `cmd.exe /c ver` with it before installing.
 
 ## Test and debug
 
-The quickest loop needs no APK: build the kernel (25 s for one file), `llvm-strip --strip-debug` it, copy it to the app's `code_cache`
-through `/data/local/tmp`, and run the program with it:
+Without the app and without touching the screen: `~/PocketNT-build/headless.sh` (its first lines list the commands). `push KERNEL`, `run
+SECONDS PROGRAM ARG..` in the background, then `shot OUT.png`, `in "m X Y 0" "m X Y 1" "m X Y 0"` for a click (move, press, release),
+`log OUT`, `stop`. A kernel builds in 25 s for one file. `XENV='POCKETNT_…=…'` passes the kernel's switches.
 
-`adb shell "run-as com.pocketnt.app.test sh -s KERNEL" < script`, where the script does
-`cd files; export TMPDIR=$PWD/../cache POCKETNT_GPU=0 POCKETNT_LOGTIME=1 POCKETNT_SCREEN=$PWD/../cache/screen.bmp; timeout 60 KERNEL --root rootfs --log ../cache/x.log -v 'C:\...'`
+- **Several at once**: `ROOT=NAME` is a Windows of its own, made by `headless.sh root`; without it, the app's. One Windows per root: close
+  the app first. A new root links to the app's files, so a file that Windows writes to must be a copy in it.
+- **Network**: Android cuts it for an app that is not on the screen, and every name fails with code 3. For the test app, some minutes:
+  `adb shell cmd deviceidle tempwhitelist -d 3600000 com.pocketnt.app.test`; repeat it before each run.
+- **Space**: look at `df` first. `-vv` or a loop of faults writes 1 GB a minute: `XENV=POCKETNT_LOG_LIMIT=50000000`, which `-vv` ignores.
+- **From a big program to a small one**: find the call that fails, then write 30 lines that make only that call, for ARM64 and x64
+  (`zig c++ -target aarch64-windows-gnu`), send them with `put` and run `C:\t\X.exe`. It answers in 2 s instead of 60, and becomes the test.
+- **What does Windows expect?** Read how its own DLL uses our answer: `python3 -I ~/PocketNT-build/tools/re/pecode.py`, or
+  `llvm-objdump -d` from the export's address in DLLs for x64 and ARM64 together. Some win32k services return an error with 0 for success,
+  others 1 for success: `NtGdiGetFontFileInfo` had it the wrong way round, and every font failed in Word.
 
-One Windows per root: close the app first. In the app itself, start a program with
-`am start -S -n com.pocketnt.app.test/com.pocketnt.app.MainActivity --es run "'C:\...'"` and look with `screencap`.
+In the app itself, start a program with `am start -S -n com.pocketnt.app.test/com.pocketnt.app.MainActivity --es run "'C:\...'"` and look
+with `screencap`.
 
 - **Tests**: `~/PocketNT-build/guest.sh` runs `tests/guest`; `scripts/test_device.sh` needs a root of its own that is not here. Show that a
   new test fails without the fix: keep the kernel from before.
@@ -42,6 +51,11 @@ One Windows per root: close the app first. In the app itself, start a program wi
   every answer with Wine's `dlls/ntdll/tests`, which run on real Windows too. The `-v` log leaves out all but the last calls.
 - **Misaligned access**: this processor has no LSE2, so ordered and atomic instructions of x64 code fault at odd addresses.
   `kernel/src/unaligned.cpp` replaces those that do it often. Other threads run that code meanwhile: test with several.
+- **Access violation on a page that allows the access**: go by the processor (`fault_esr`), not `si_code`. In a process with several threads this
+  Android kernel says SEGV_MAPERR for a page that only lacks the permission.
+- **Office** writes its own log to `AppData\Local\Temp\COMPUTER-DATE-TIME.log` (UTF-16, tabs) with the value `EnableLogging` in
+  `HKCU\Software\Microsoft\Office\16.0\Common\Logging`; it names the step that failed. Windows' licence service does not run here: documents open
+  with Microsoft's `SharedComputerLicensing` and the policy `ViewerMode`. The installer needs about 10 GB free.
 - `[fastfail] code 7` in x64 code is often the translator giving up on an exception at a `pc` it does not know.
 - MetaTrader's journals are in `AppData\Roaming\MetaQuotes\Terminal\*\logs`. "3221226505 files compiled" there is 0xC0000409, a crash.
 
@@ -57,7 +71,8 @@ One Windows per root: close the app first. In the app itself, start a program wi
 
 ## Open work (2026-12-28)
 
-- **#290**, MetaTrader: open, all checks passed. Trading account and live prices not tested.
-- **#306**, Telegram Desktop starts (branch `numa-node`): open. Login, messages and calls not tested.
+- **#302**, Office: branch `office-click-to-run` in `~/PocketNT-quota`, not pushed. Word shows a document. Left: the page is blank in Word's new
+  look (Windows.UI.Composition), fonts from `.ttc` files in DirectWrite, Excel and PowerPoint, an installation from start to end.
+- #290 (MetaTrader) and #306 (Telegram Desktop) are in 0.2.6. Not tested: a trading account, a Telegram login.
 - **x86 Telegram crashed once** in 49 starts, in the app with the GPU, on our build: c000001d, x86 code of `combase.dll` run as ARM64. 40 starts
   without the app and the GPU, half of them without the changes of #290, had none. If it comes back, keep the log.
