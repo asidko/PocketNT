@@ -76,12 +76,13 @@ public:
     // Windows' translator marks pages with code that it has translated as clean. Who then writes to one is stopped (trap.cpp), so
     // that the translator hears of it, and it marks the page as dirty again.
     void mark(u64 start, u64 size, bool clean);
-    // Why a write there was stopped: the page is clean, or it was until a moment ago and another thread has opened it, and the write
-    // only has to be done again.
-    enum class Stopped { Other, Clean, Before };
-    Stopped stopped(u64 addr);
+    bool clean(u64 addr);
     // The kernel is about to write there itself. The pages that were clean and no longer are.
     std::vector<u64> open_clean(u64 addr, u64 len);
+
+    // For a thread that was stopped at an access (PROT_READ, PROT_WRITE or PROT_EXEC): another one may have allowed it since. Then
+    // it is only to be done again.
+    bool allowed_since(u64 addr, int access);
 
     // Clears PAGE_GUARD from the page containing addr. Returns false when it had none.
     bool clear_guard(u64 addr);

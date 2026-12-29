@@ -15,7 +15,7 @@ static void read(bool translate) {
         BYTE keys[256]{};
         wchar_t text[4]{};
         const int n = m.message == WM_KEYDOWN ? ToUnicode(static_cast<UINT>(m.wParam), HIWORD(m.lParam) & 0xFF, keys, text, 4, 0) : 0;
-        printf("  %x %llx %llx", m.message, static_cast<unsigned long long>(m.wParam), static_cast<unsigned long long>(m.lParam));
+        printf("  %x %llx %llx", m.message, static_cast<unsigned long long>(m.wParam), static_cast<unsigned long long>(static_cast<DWORD_PTR>(m.lParam)));
         if (n) printf(", stands for %x", text[0]);
         if (translate) printf(", translated: %d", TranslateMessage(&m));
         printf("\n");

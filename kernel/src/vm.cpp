@@ -706,6 +706,11 @@ bool AddressSpace::accessible(u64 addr, u64 len, bool write) {
     return !guard || (grow_stack(guard) != StackGrowth::None && accessible(addr, len, write));
 }
 
+// A clean page is not writable, so that a write to it is stopped.
+static bool protect_page(u64 page, int host, bool clean) {
+    return mprotect(reinterpret_cast<void*>(page), kPage, clean ? host & ~PROT_WRITE : host) == 0;
+}
+
 void AddressSpace::mark(u64 start, u64 size, bool clean) {
     std::lock_guard lk(mu_);
     const u64 end = align_up(start + size, kPage);
@@ -715,21 +720,15 @@ void AddressSpace::mark(u64 start, u64 size, bool clean) {
         const int host = host_prot(it->second.prot);
         if (!(host & PROT_WRITE) || !(host & PROT_EXEC)) continue;
         if (clean ? !clean_.insert(page).second : !clean_.erase(page)) continue;
-        mprotect(reinterpret_cast<void*>(page), kPage, clean ? host & ~PROT_WRITE : host);
+        protect_page(page, host, clean);
     }
     cleans_ = clean_.size();
 }
 
-AddressSpace::Stopped AddressSpace::stopped(u64 addr) {
+bool AddressSpace::clean(u64 addr) {
+    if (!cleans_) return false;
     std::lock_guard lk(mu_);
-    const u64 page = align_down(addr, kPage);
-    if (clean_.count(page)) return Stopped::Clean;
-    auto it = regions_.upper_bound(page);
-    if (it == regions_.begin() || (--it)->second.end <= page || it->second.state != MEM_COMMIT || it->second.prot & PAGE_GUARD) return Stopped::Other;
-    const int host = host_prot(it->second.prot);
-    if (!(host & PROT_WRITE) || !(host & PROT_EXEC)) return Stopped::Other;
-    // Once more, so that a write that is stopped for any other reason does not come here for ever.
-    return mprotect(reinterpret_cast<void*>(page), kPage, host) ? Stopped::Other : Stopped::Before;
+    return clean_.count(align_down(addr, kPage)) != 0;
 }
 
 std::vector<u64> AddressSpace::open_clean(u64 addr, u64 len) {
@@ -739,6 +738,16 @@ std::vector<u64> AddressSpace::open_clean(u64 addr, u64 len) {
     for (auto it = clean_.lower_bound(align_down(addr, kPage)); it != clean_.end() && *it < addr + len; ++it) pages.push_back(*it);
     for (u64 p : pages) mark(p, kPage, false);
     return pages;
+}
+
+bool AddressSpace::allowed_since(u64 addr, int access) {
+    std::lock_guard lk(mu_);
+    const u64 page = align_down(addr, kPage);
+    auto it = regions_.upper_bound(page);
+    if (it == regions_.begin() || (--it)->second.end <= page || it->second.state != MEM_COMMIT) return false;
+    const int host = host_prot(it->second.prot);
+    // Set once more, so that it cannot be stopped here for ever.
+    return host & access && protect_page(page, host, clean_.count(page));
 }
 
 bool AddressSpace::clear_guard(u64 addr) {

@@ -377,16 +377,20 @@ static void wow_process(u64 p, u64 pp) {
 }
 
 NTSTATUS setup_thread_memory(Thread* th, u64 reserve, u64 commit) {
-    (void)commit;
     auto& as = AddressSpace::get();
     u64 t = 0, ts = g_wow ? 0x4000 : 0x2000;
     VmPlacement low;
     if (g_wow) low.zero_bits = 0x7FFFFFFF;
     NTSTATUS s = as.allocate(t, ts, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE, low);
     if (!nt_success(s)) return s;
+    if (!reserve) reserve = process().image.MaximumStackSize;
+    if (!reserve) reserve = 1 << 20;
+    if (commit > reserve) {
+        const u64 rounded = align_up(commit, 1 << 20);
+        reserve = rounded >= commit ? rounded : commit;
+    }
     const u64 reserve32 = reserve;
     if (g_wow) reserve = 0x40000;  // of the ARM64 code
-    if (!reserve) reserve = 1 << 20;
     reserve = align_up(reserve, kAllocationGranularity);
     u64 sb = 0, ss = reserve;
     s = as.allocate(sb, ss, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);

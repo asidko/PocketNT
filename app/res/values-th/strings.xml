@@ -292,4 +292,18 @@
     <string name="about_site">เว็บไซต์</string>
     <string name="about_source">ซอร์สโค้ดบน GitHub</string>
     <string name="about_license">สัญญาอนุญาต: GNU GPL 3.0</string>
+    <string name="bar_external">จอภายนอก</string>
+    <string name="bar_external_phone">จอโทรศัพท์</string>
+    <string name="display_external_auto">แสดงบนจอภายนอกโดยอัตโนมัติ</string>
+    <string name="display_external_auto_about">เมื่อเชื่อมต่อจอภายนอก Windows จะแสดงบนจอนั้นโดยอัตโนมัติ และโทรศัพท์จะกลายเป็นทัชแพด</string>
+    <string name="display_external_fill">ขยายเต็มจอภายนอก (ยืดภาพ)</string>
+    <string name="display_external_fill_about">ยืดเดสก์ท็อปให้เต็มจอภายนอกโดยไม่มีแถบดำ เหมาะเมื่อจอ 16:10 ได้รับสัญญาณ 16:9</string>
+    <string name="external_none">ไม่ได้เชื่อมต่อจอภายนอก</string>
+    <string name="external_pick">เลือกจอภายนอก</string>
+    <string name="external_failed">ไม่สามารถแสดง Windows บนจอภายนอกได้</string>
+    <string name="external_notif_text">จอภายนอก: %1$s</string>
+    <string name="external_return_phone">กลับไปที่โทรศัพท์</string>
+    <string name="external_return_short">โทรศัพท์</string>
+    <string name="external_touchpad_title">โหมดทัชแพด</string>
+    <string name="external_touchpad_hint">1 นิ้ว: เลื่อนเมาส์ · แตะ: คลิก · 2 นิ้ว: เลื่อนหน้า / คลิกขวา · กดค้าง: ลาก</string>
 </resources>

@@ -60,7 +60,7 @@ The Direct3D driver and the audio library are Windows DLLs, built with zig. `mak
 into the root if they are built; to replace them:
 
 ```bash
-./scripts/build_driver.sh && adb push build/guest/pntd3d.dll build/guest/pntaudio.dll build/guest/pntsxs.dll /data/local/tmp/pnt/rootfs/Windows/System32/
+./scripts/build_driver.sh && adb push build/guest/pntd3d.dll build/guest/pntaudio.dll build/guest/pntsxs.dll build/guest/pntui.dll /data/local/tmp/pnt/rootfs/Windows/System32/
 ```
 
 So is the shell, `pntshell.exe`, which shows the desktop, Start and the taskbar:
@@ -179,8 +179,8 @@ those tests. Most are scripts. The programs among them are in `tests/guest/src`:
 
 | Test | What it checks |
 | --- | --- |
-| `graphics` | Windows with Direct3D (both present models), Direct2D and DirectWrite, and DirectComposition: pixels on the screen, with WARP and with the GPU |
-| `gpu` | 42 scenes, drawn with WARP and with the GPU and compared. `gpu.exe SCENE -v` runs one, `gpu.exe -b` measures frame times |
+| `graphics` | Windows with Direct3D (both present models, whole frames and parts), Direct2D and DirectWrite, DirectComposition and Windows.UI.Composition: pixels on the screen, with WARP and with the GPU |
+| `gpu` | 45 scenes, drawn with WARP and with the GPU and compared. `gpu.exe SCENE -v` runs one, `gpu.exe -b` measures frame times |
 | `direct3d` | Direct3D 12 (30 frames) and Direct3D 9 in a window, by WARP |
 | `display` | The display through `QueryDisplayConfig` and DXGI and the pace of `WaitForVBlank` |
 | `signed` | Windows' own files are signed: their catalogs, and the database that finds the right one |
@@ -214,15 +214,17 @@ those tests. Most are scripts. The programs among them are in `tests/guest/src`:
 | `threads` | Suspending, inspecting, redirecting and ending threads |
 | `firsthand` | A program that hears of every exception first, as Java does, hears of none from Windows' own libraries |
 | `layered` | A window with a picture from `UpdateLayeredWindow` shows that picture, whatever is painted into it |
-| `messages` | Messages between threads and processes, timeouts, programs that hang |
+| `messages` | Messages between threads and processes, timeouts, programs that hang; work for a `DispatcherQueue` |
 | `winhooks` | Window hooks, and the hook of the message loop |
 | `focus` | The focus and the keys go to a child window of another thread, as WebView2's page is |
 | `hotkeys` | Hot keys and the shell hook |
 | `tray` | An icon and a message in the notification area, and what the taskbar tells of its place |
 | `idle` | How long the user has been away: every kind of input counts |
 | `clip` | A program keeps the mouse in a part of the screen, until it lets go or another one comes to the front |
+| `guards` | Several threads come to one guard page at once: one gets the exception, the others go on |
+| `resting` | The mouse rests, and the window under it changes: it hears of the mouse, as when that moves |
 | `maximize` | `SC_MAXIMIZE` sent to a hidden window, with and without the maximized style |
-| `look` | What windows and controls look like; pictures stretched and scrolled |
+| `look` | What windows and controls look like; pictures stretched and scrolled; regions of polygons |
 
 ```bash
 ./scripts/test_gpu.sh
@@ -268,6 +270,8 @@ get from Microsoft and install for the run; nothing of it is kept ([build.yml](.
 `OLD_LINUX=1 ./scripts/test_device.sh` runs the tests without what Linux got after 4.14, as on many phones with Android 10 to 12
 (`kernel/src/oldlinux.hpp`).
 
+`UNTRAPPED=1 ./scripts/test_device.sh` runs them as on a Linux that does not show the seccomp filter every system call, as the Android side of
+HarmonyOS seems not to: Windows' DLLs get another instruction in place of `svc` then (`replace_calls` in `kernel/src/image.cpp`).
 `OLD_CPU=1 ./scripts/test_device.sh` runs them as on a processor of ARMv8.0, which most budget phones up to the Snapdragon 680
 have: the atomic instructions of ARMv8.1 in Windows and in programs are replaced, and the few that are not are made illegal, so that the
 kernel does their work (`kernel/src/oldcpu.hpp`). It uses several hundred MB for libraries of its own in `rootfs.images-old-cpu`.

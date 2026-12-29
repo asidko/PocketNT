@@ -411,7 +411,8 @@ void character(u32 ch) {
     put(ch);
 }
 
-// The pointer left the window that asked to hear of it.
+}  // namespace
+
 void check_leave(i32 x, i32 y, Window* now) {
     Input& in = input_state();
     u64 h = now ? now->hwnd : 0;
@@ -433,6 +434,24 @@ void check_leave(i32 x, i32 y, Window* now) {
     in.over = h;
 }
 
+// A window comes under the mouse by itself: it opens or moves, or the one above it goes. As on Windows it gets a WM_MOUSEMOVE then:
+// Office takes a press only where it saw the mouse before. Whether the mouse has left the other one is known after the hit test.
+void look_under_mouse() {
+    Input& in = input_state();
+    if (in.layout == layout_generation() || !(in.said_x || in.said_y) || window(in.capture)) return;  // or the mouse was nowhere yet
+    in.layout = layout_generation();
+    Window* w = window_from_point(in.x, in.y);
+    if ((w ? w->hwnd : 0) == in.under) return;
+    in.under = w ? w->hwnd : 0;
+    if (!w || !w->tid) return check_leave(in.x, in.y, w);
+    Queue& q = queue_of(w->tid);
+    if (!q.input.empty() && q.input.back().still) q.input.pop_back();  // one is enough, for a thread that takes none for a while
+    q.input.push_back(Msg{w->hwnd, 0x200, mouse_keys(), 0, static_cast<u32>(now_ms()), in.x, in.y, true, true});
+    q.notify(0x2);
+}
+
+namespace {
+
 void pointer(i32 x, i32 y, u32 buttons, const i32* moved = nullptr) {
     Input& in = input_state();
     const i32 dx = moved ? moved[0] : x - in.said_x, dy = moved ? moved[1] : y - in.said_y;
@@ -445,10 +464,11 @@ void pointer(i32 x, i32 y, u32 buttons, const i32* moved = nullptr) {
     set_cursor_pos(x, y);
     u32 old = in.buttons;
     in.buttons = buttons;
+    if (!dx && !dy) look_under_mouse();  // a window that has just opened hears of the mouse before it is clicked
     Window* over = window_from_point(in.x, in.y);
     Window* cap = window(in.capture);
     Window* w = cap ? cap : over;
-    if (!cap) check_leave(in.x, in.y, over);
+    if (!cap) check_leave(in.x, in.y, over), in.under = in.over;
     if (over && over->server_proc) {  // a menu follows the finger
         in.touch_x = in.x;
         in.touch_y = in.y;

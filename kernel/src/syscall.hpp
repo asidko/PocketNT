@@ -21,6 +21,12 @@ struct SyscallRegistration {
 
 // Binds every Nt* export of a loaded image that is a system call stub.
 void bind_syscalls(u64 image_base, const char* image_name);
+
+// Windows' DLLs call a service with svc #number, which the seccomp filter of trap.cpp turns into a signal. Where Linux does not pass
+// every one to the filter, map_image() makes them hvc #number, which no program may use, so that it faults.
+constexpr u32 kSvc = 0xD4000001, kHvc = 0xD4000002;
+inline bool g_untrapped = false;
+constexpr bool is_service_call(u32 insn) { return (insn & 0xFFE0001F) == kSvc || (insn & 0xFFE0001F) == kHvc; }
 void dispatch_syscall(u32 ssn, Call& c);
 void log_recent_syscalls(u32 count);  // the last ones, kept at -v and above
 const char* syscall_name(u32 ssn);

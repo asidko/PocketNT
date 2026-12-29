@@ -10,6 +10,7 @@ new: context 1, starts at its routine 1
 new: ended 0
 section bitmap: 1, pixel 010203, before it 0
 section bitmap: written pixel 4080c0
+large stack: 1
 started with class 40
 started with class 40
 started with class 20

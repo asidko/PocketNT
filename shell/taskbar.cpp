@@ -638,6 +638,12 @@ static DWORD WINAPI run(void *) {
     g_window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST, cls.lpszClassName, L"", WS_POPUP | WS_CLIPCHILDREN, 0,
                                0, 0, 0, nullptr, nullptr, cls.hInstance, nullptr);
     if (g_window) {
+        // ITaskbarList::HrInit looks for this property, and installers with buttons on the taskbar end without it. The window takes their
+        // messages and does nothing yet.
+        cls.lpfnWndProc = DefWindowProcW;
+        cls.lpszClassName = L"MSTaskListWClass";
+        RegisterClassExW(&cls);
+        SetPropW(g_window, L"TaskbandHWND", CreateWindowExW(0, cls.lpszClassName, L"", WS_CHILD, 0, 0, 0, 0, g_window, nullptr, cls.hInstance, nullptr));
         g_tip = ui::popup(L"PntTip", DefWindowProcW, WS_EX_NOACTIVATE | WS_EX_TRANSPARENT);
         place();
         tray::init();

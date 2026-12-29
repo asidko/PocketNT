@@ -361,9 +361,10 @@ std::vector<Setting> settings(u64 base) {
         }
         return std::string();
     };
-    const std::string aware = text("dpiAware"), awareness = text("dpiAwareness");
+    const std::string aware = text("dpiAware"), awareness = text("dpiAwareness"), codepage = text("activeCodePage");
     if (!aware.empty()) out.push_back({u"http://schemas.microsoft.com/SMI/2005/WindowsSettings", u"dpiAware", widen(aware)});
     if (!awareness.empty()) out.push_back({u"http://schemas.microsoft.com/SMI/2016/WindowsSettings", u"dpiAwareness", widen(awareness)});
+    if (!codepage.empty()) out.push_back({u"http://schemas.microsoft.com/SMI/2019/WindowsSettings", u"activeCodePage", widen(codepage)});
     std::sort(out.begin(), out.end(), [](auto& a, auto& b) { return hash_x65599(a.name) < hash_x65599(b.name); });
     return out;
 }

@@ -10,6 +10,7 @@
 #include "../object.hpp"
 #include "../syscall.hpp"
 #include "../vm.hpp"
+#include "blend.hpp"
 #include "draw.hpp"
 #include "window.hpp"
 
@@ -649,6 +650,14 @@ NTSYS(NtGdiExtCreatePen) {
 
 // ---- other blits --------------------------------------------------------------------------
 
+static void alpha_row_op(u32* d, const u32* s, i32 n, u64 ctx) {
+    alpha_blend_row(d, s, n, static_cast<u8>(ctx & 255), (ctx >> 8) != 0);
+}
+
+static void transparent_row_op(u32* d, const u32* s, i32 n, u64 ctx) {
+    transparent_blit_row(d, s, n, static_cast<u32>(ctx));
+}
+
 // NtGdiAlphaBlend(hdc, x, y, cx, cy, hdcSrc, xs, ys, cxs, cys, BLENDFUNCTION, xform)
 NTSYS(NtGdiAlphaBlend) {
     auto d = dc_get(c.arg(0)), s = dc_get(c.arg(5));
@@ -656,15 +665,16 @@ NTSYS(NtGdiAlphaBlend) {
     u32 bf = c.arg32(10), sca = bf >> 16 & 255;
     bool per_pixel = bf >> 24 & 1;
     PixelOp op = [=](u32 p, u32 q) {
-        u32 a = per_pixel ? (p >> 24) * sca / 255 : sca, out = 0;
+        u32 a = per_pixel ? div255_trunc((p >> 24) * sca) : sca, inv = 255 - a, out = 0;
         for (int sh = 0; sh < 32; sh += 8) {
-            u32 v = (p >> sh & 255) * sca / 255 + ((q >> sh & 255) * (255 - a) + 127) / 255;
+            u32 v = div255_trunc((p >> sh & 255) * sca) + div255_round((q >> sh & 255) * inv);
             out |= std::min(v, 255u) << sh;
         }
         return out;
     };
+    const u64 row_ctx = u64(sca) | (u64(per_pixel ? 1 : 0) << 8);
     blit(*d, i32(c.arg32(1)), i32(c.arg32(2)), i32(c.arg32(3)), i32(c.arg32(4)), s.get(), i32(c.arg32(6)), i32(c.arg32(7)),
-         i32(c.arg32(8)), i32(c.arg32(9)), 0xCC0020, &op);
+         i32(c.arg32(8)), i32(c.arg32(9)), 0xCC0020, &op, alpha_row_op, row_ctx);
     return 1;
 }
 
@@ -675,7 +685,7 @@ NTSYS(NtGdiTransparentBlt) {
     u32 key = to_pixel(c.arg32(10) & 0xFFFFFF);
     PixelOp op = [=](u32 p, u32 q) { return (p & 0xFFFFFF) == key ? q : p; };
     blit(*d, i32(c.arg32(1)), i32(c.arg32(2)), i32(c.arg32(3)), i32(c.arg32(4)), s.get(), i32(c.arg32(6)), i32(c.arg32(7)),
-         i32(c.arg32(8)), i32(c.arg32(9)), 0xCC0020, &op);
+         i32(c.arg32(8)), i32(c.arg32(9)), 0xCC0020, &op, transparent_row_op, key);
     return 1;
 }
 

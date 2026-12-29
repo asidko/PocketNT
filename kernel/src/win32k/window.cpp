@@ -207,6 +207,7 @@ void bury(Window* w) {
         if (q->capture == h) set_capture(*q, 0);
         if (q->track_hwnd == h) q->track_hwnd = 0;
         std::erase_if(q->timers, [&](const Timer& t) { return t.hwnd == h; });
+        std::erase(q->idle, h);
         std::erase_if(q->posted, [&](const Msg& m) { return m.hwnd == h; });
         std::erase_if(q->input, [&](const Msg& m) { return m.hwnd == h; });
     }
@@ -433,7 +434,7 @@ void ensure_surface(Window* t) {
     for (i32 y = 0; y < cy; ++y) {
         i32 keep = t->surf && y < t->surf_h ? std::min(cx, t->surf_w) : 0;
         if (keep) std::memcpy(n + size_t(y) * cx, t->surf + size_t(y) * t->surf_w, size_t(keep) * 4);
-        for (i32 x = keep; x < cx; ++x) n[size_t(y) * cx + x] = 0x00FFFFFF;
+        for (i32 x = keep; x < cx; ++x) n[size_t(y) * cx + x] = t->blank_until == 1 ? 0x00FFFFFF : kUndrawn;
     }
     if (t->surf) shm_free(reinterpret_cast<u64>(t->surf));
     t->surf = n;
@@ -715,10 +716,16 @@ NTSYS(NtUserCreateWindowEx) {
     return h;
 }
 
+// A part of w is to be drawn: at once what is composed there, which the program need not paint.
+static void expose(Window* w, const Rect* r = nullptr) {
+    if (w->top()->overlays) damage(r ? *r : w->rect());
+    invalidate(w, r, true, true);
+}
+
 // What w covered in its parent (or on the screen) shows again.
 static void uncover(Window* w, const Rect& r) {
     if (w->parent() == desktop()) damage(shadow_bounds(r));
-    else if (w->parent() && really_visible(w->parent())) invalidate(w->parent(), &r, true, true);
+    else if (w->parent() && really_visible(w->parent())) expose(w->parent(), &r);
 }
 
 // Tells the taskbar about a top-level window.
@@ -1016,7 +1023,7 @@ bool set_window_pos(Call& c, Window* w, u64 hafter, i32 x, i32 y, i32 cx, i32 cy
             damage(w);
             if (sized || frame || !was_visible) invalidate(w, nullptr, true, true);
         } else if (now_visible && (sized || moved || frame || !was_visible || reordered)) {
-            invalidate(w, nullptr, true, true);
+            expose(w);
         }
     }
     // SWP_NOCLIENTSIZE / SWP_NOCLIENTMOVE tell DefWindowProc not to send WM_SIZE / WM_MOVE.
@@ -1377,7 +1384,7 @@ NTSYS(NtUserSetParent) {
     Rect nr = from_parent(w, r);
     offset_window(w, nr.left - w->rect().left, nr.top - w->rect().top);
     if (w->over || w->overlays) w->top()->overlays = true;
-    if (really_visible(w)) invalidate(w, nullptr, true, true);
+    if (really_visible(w)) expose(w);
     return old ? old->hwnd : 0;
 }
 

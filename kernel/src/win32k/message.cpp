@@ -75,7 +75,7 @@ u32 self(Call& c) { return static_cast<u32>(c.th->tid); }
 // What is in the queue now, as QS_* bits.
 u32 queue_bits(Queue& q) {
     u32 b = 0;
-    if (!q.posted.empty() || q.quit) b |= QS_POSTMESSAGE | QS_ALLPOSTMESSAGE;
+    if (!q.posted.empty() || !q.idle.empty() || q.quit) b |= QS_POSTMESSAGE | QS_ALLPOSTMESSAGE;
     if (!q.input.empty()) b |= QS_INPUT | QS_RAWINPUT;
     if (!q.sent.empty() || !q.ll_keys.empty()) b |= QS_SENDMESSAGE;
     if (q.paint_pending) b |= QS_PAINT;
@@ -600,6 +600,7 @@ void touch_does(Window* w, u64 hit, i32 x, i32 y) {
 // click activate the window, sets the cursor. False when the event goes nowhere.
 bool resolve_mouse(Call& c, Queue& q, Msg& m) {
     m.raw = false;
+    if (m.still && (m.x != input_state().x || m.y != input_state().y)) return false;  // the mouse has moved since, and that was told
     Window* w = q.capture ? window(q.capture) : window_from_point(m.x, m.y);
     bool captured = q.capture && w;
     if (!w) return false;
@@ -644,6 +645,7 @@ bool resolve_mouse(Call& c, Queue& q, Msg& m) {
             if (!behind) return false;
             w = behind;
         }
+        if (m.still) check_leave(m.x, m.y, w);
         // The frame is drawn here, not by the program: its buttons work even where the theme's own layout
         // of them says caption. Where the client area covers the frame, the program decides.
         const Rect& cr = w->client();
@@ -783,6 +785,7 @@ bool take_input(Call& c, Queue& q, u64 hwnd, u32 lo, u32 hi, bool remove, Msg& m
 
 bool next_message(Call& c, Queue& q, u64 hwnd, u32 lo, u32 hi, bool remove, Msg& m) {
     receive_sent(c, q);
+    look_under_mouse();
     if (!q.events.empty()) deliver_events(c, q);
     if (lo == 0 && hi == 0) {
         looked_at(q, ~0u);
@@ -838,6 +841,13 @@ bool next_message(Call& c, Queue& q, u64 hwnd, u32 lo, u32 hi, bool remove, Msg&
         if (!filter_ok(tmsg, hwnd, lo, hi)) continue;
         m = tmsg;
         if (remove) tm.due = t + std::max<u32>(tm.elapse, 10);
+        return true;
+    }
+    for (auto it = q.idle.begin(); it != q.idle.end(); ++it) {  // tell_when_idle
+        Msg im{*it, 0x60, 0, 0, static_cast<u32>(t)};
+        if (!filter_ok(im, hwnd, lo, hi)) continue;
+        m = im;
+        if (remove) q.idle.erase(it);
         return true;
     }
     return false;
@@ -1097,9 +1107,18 @@ NTSYS(NtUserPostMessage) {
     return 1;
 }
 
-void post_dispatch(u64 h) {
+void tell_when_idle(u64 h) {
     UserGuard g;
-    if (Window* w = window(h)) post_message(w, 0x60, 1, 0);
+    Window* w = window(h);
+    if (!w) return;
+    Queue& q = queue_of(w->tid);
+    if (std::find(q.idle.begin(), q.idle.end(), w->hwnd) == q.idle.end()) q.idle.push_back(w->hwnd);
+    q.notify(QS_POSTMESSAGE);
+}
+// NtUserScheduleDispatchNotification(window): CoreMessaging has work that can wait. 2: the window will be told.
+NTSYS(NtUserScheduleDispatchNotification) {
+    tell_when_idle(c.arg(0));
+    return 2;
 }
 
 // NtUserPostThreadMessage(tid, msg, wParam, lParam)

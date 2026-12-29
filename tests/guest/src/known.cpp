@@ -141,6 +141,7 @@ int main() {
 
     // The manifest says that it is in Windows' folder, as those of installers do.
     printf("version.dll: %s\n", LoadLibraryW(L"version.dll") ? "found" : "not found");
+    printf("active code page: %u\n", GetACP());
 
     struct { DWORD count; struct { GUID id; DWORD type; ULONGLONG tested; } of[8]; } known;
     SIZE_T n = 0;

@@ -177,6 +177,53 @@ static void alertable_msgwait() {
     printf("msgwait: new %lu, still %lu, seen %lu, there %d\n", r0, r1, r2, there);
 }
 
+// Work that other threads give a thread's DispatcherQueue, by a window that this has. None of it may be left.
+template <typename... A> static HRESULT call(void* object, int n, A... a) {
+    return (*static_cast<HRESULT(STDMETHODCALLTYPE***)(void*, A...)>(object))[n](object, a...);
+}
+struct Work : IUnknown {
+    LONG given = 0, done = 0;
+    HRESULT STDMETHODCALLTYPE QueryInterface(const GUID& id, void** out) override {
+        const bool mine = id == __uuidof(IUnknown) || id == __uuidof(IAgileObject);
+        return *out = mine ? this : nullptr, mine ? S_OK : E_NOINTERFACE;
+    }
+    ULONG STDMETHODCALLTYPE AddRef() override { return 2; }
+    ULONG STDMETHODCALLTYPE Release() override { return 1; }
+    virtual HRESULT STDMETHODCALLTYPE Invoke() { return ++done, S_OK; }
+};
+static Work g_work[3];
+static void* g_queue;
+static DWORD WINAPI gives(void* seed) {
+    unsigned x = static_cast<unsigned>(reinterpret_cast<ULONG_PTR>(seed));
+    for (int i = 0; i < 1000; ++i) {
+        x = x * 1103515245 + 12345;
+        const int kind = (x >> 16) % 3;
+        BOOLEAN taken;
+        InterlockedIncrement(&g_work[kind].given);
+        call(g_queue, 8 /*TryEnqueueWithPriority*/, 10 * kind - 10, &g_work[kind], &taken);
+        Sleep((x >> 20) % 4);
+    }
+    return 0;
+}
+static void dispatcher_queue() {
+    struct Options { DWORD size, thread, apartment; };
+    HMODULE dll = LoadLibraryW(L"CoreMessaging.dll");
+    auto create = reinterpret_cast<HRESULT(WINAPI*)(Options, void**)>(GetProcAddress(dll, "CreateDispatcherQueueController"));
+    void* controller;
+    if (FAILED(create({sizeof(Options), 2 /*this thread*/, 0}, &controller)) || FAILED(call(controller, 6 /*DispatcherQueue*/, &g_queue))) return;
+    for (ULONG_PTR i = 0; i < 3; ++i) CloseHandle(CreateThread(nullptr, 0, gives, reinterpret_cast<void*>(i), 0, nullptr));
+    ULONGLONG last = GetTickCount64();
+    for (LONG done = 0; done < 3000 && GetTickCount64() - last < 3000;) {
+        MSG m;
+        while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) DispatchMessageW(&m);
+        const LONG now = g_work[0].done + g_work[1].done + g_work[2].done;
+        if (now != done) done = now, last = GetTickCount64();
+        else MsgWaitForMultipleObjectsEx(0, nullptr, 500, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+    }
+    printf("work for a queue that is left: low %ld, normal %ld, high %ld\n", g_work[0].given - g_work[0].done, g_work[1].given - g_work[1].done,
+           g_work[2].given - g_work[2].done);
+}
+
 int main(int argc, char** argv) {
     if (argc > 1) return tell(reinterpret_cast<HWND>(static_cast<ULONG_PTR>(strtoul(argv[1], nullptr, 10))));
     HWND own = make();
@@ -230,6 +277,7 @@ int main(int argc, char** argv) {
     printf("thread ended: %s\n", WaitForSingleObject(thread, 5000) == WAIT_OBJECT_0 ? "yes" : "no");
     destroy_again();
     alertable_msgwait();
+    dispatcher_queue();
     fflush(stdout);
     listen();
 }

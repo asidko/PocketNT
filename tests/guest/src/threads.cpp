@@ -30,6 +30,13 @@ static DWORD WINAPI spin_with_calls(void *) {
 }
 static DWORD WINAPI wait_forever(void *) { return WaitForSingleObject(g_never, INFINITE); }
 
+static DWORD WINAPI big_stack(void *) {
+    volatile char buf[1536 * 1024];
+    buf[0] = 0x5A;
+    buf[sizeof(buf) - 1] = 0x2B;
+    return buf[0] == 0x5A && buf[sizeof(buf) - 1] == 0x2B ? 1 : 0;
+}
+
 static void elsewhere() {
     g_redirected = 1;
     ExitThread(7);
@@ -132,5 +139,12 @@ int main(int count, char **) {
     SelectObject(dc, old);
     DeleteObject(bitmap);
     DeleteDC(dc);
+
+    t = CreateThread(nullptr, 2 << 20, big_stack, nullptr, 0, nullptr);
+    WaitForSingleObject(t, 5000);
+    code = 0;
+    GetExitCodeThread(t, &code);
+    CloseHandle(t);
+    printf("large stack: %lu\n", code);
     return 0;
 }

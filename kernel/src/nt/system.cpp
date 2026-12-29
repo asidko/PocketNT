@@ -353,6 +353,18 @@ static NTSTATUS system_info(u32 cls, u64 buf, u32 len, u32* ret) {
             std::memcpy(gp<void>(buf), brand.c_str(), bytes);
             return st::SUCCESS;
         }
+        case 0x15: {  // SystemFileCacheInformation (64 bytes on 64-bit Windows)
+            const auto memory = host_memory();
+            struct {
+                u64 CurrentSize, PeakSize;
+                u32 PageFaultCount, pad;
+                u64 MinimumWorkingSet, MaximumWorkingSet;
+                u64 CurrentSizeIncludingTransitionInPages, PeakSizeIncludingTransitionInPages;
+                u32 TransitionRePurposeCount, Flags;
+            } fc{0, 0, 0, 0, 0x100000, memory.total / 2, 0, 0, 0, 0};
+            static_assert(sizeof fc == 0x40);
+            return put_fixed(buf, len, ret, fc);
+        }
         case 0x1c:    // SystemTimeAdjustmentInformation {adjustment, increment, disabled}: 15.625 ms, none
             if (len < 12) return st::INFO_LENGTH_MISMATCH;
             gp<u32>(buf)[0] = gp<u32>(buf)[1] = 156250;
@@ -427,6 +439,8 @@ static NTSTATUS system_info(u32 cls, u64 buf, u32 len, u32* ret) {
             std::memset(gp<void>(buf), 0, 0x20);
             if (ret) *ret = 0x20;
             return st::SUCCESS;
+        case 0x46:   // SystemObjectSecurityMode
+            return put_fixed<u32>(buf, len, ret, 0);
         case 0x49: {  // SystemLogicalProcessorInformation {mask, relation, ...}: the phone's cores, one package, one NUMA node, caches
             const u32 n = g_config.cpus;
             const auto& cores = host_cpu().cores;
