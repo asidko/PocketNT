@@ -99,7 +99,7 @@ with `screencap`.
   Upstream takes in 50 to 250 commits a day: `git fetch upstream` and rebase before the final build, so that what was tested is what is sent.
   Read what is new before starting, too: upstream may have fixed the same. An open pull request that conflicts gets `upstream/main` merged into its
   branch, is tested again and pushed, without force.
-- **Screenshots**: every pull request has some, in a table with the heads Before and After, or just one where that makes no sense, cut to what matters
+- **Screenshots**: every pull request has some, with the word Before or After above each, or just one where that makes no sense, cut to what matters
   (`~/PocketNT-build/tools/crop.py`). A console has a window only if the desktop starts it: `run` a script with `wscript.exe` that starts
   `pntshell.exe`, waits 6 s and then starts the program. The user's newest are in `~/storage/pictures/Screenshots`. `send.sh` puts them on the branch
   `pr-assets` of `origin` and links them by commit.
