@@ -8,7 +8,9 @@ and bring over only the change. `origin` is our fork, `upstream` is everettjf/Po
 ## Working with Oleks
 
 - **One manager**: one session talks with Oleks. The others work and report to it, questions included.
-- **A fault we find, we fix**, without asking first. Oleks decides on the text of a pull request, on deleting their files, and on a force-push.
+- **A fault we find, we fix**, without asking first. Oleks decides on deleting their files and on a force-push.
+- **Every text that goes out in their name**, a comment as much as a pull request, waits for their yes to exactly that text. Ask for it by itself: a
+  "yes" to two questions at once counts for neither.
 - **The screen is theirs**: test without the app on it, and say so before it has to come up. The finished result they want to see, once, before the
   pull request: its exact build installed, the programs it is about open, PocketNT in front and left there.
 
@@ -103,12 +105,14 @@ One pull request each, none pushed yet, in this order. The texts are in `~/Pocke
 
 - **#302**, Office: `~/PocketNT-302`. Word, Excel and PowerPoint show documents in Microsoft's viewer mode. Office has two looks, and each draws in
   its own way: test both. How each fact about Windows was seen: `~/PocketNT-build/office/evidence.md`. What the kernel evaluates of the
-  scrolling's bindings looks doubled with `tracker.cpp`, but Excel's row numbers need it. Left: the full test lists, the clean installation by our
-  own steps in `docs/programs.md`, the demo.
+  scrolling's bindings looks doubled with `tracker.cpp`, but Excel's row numbers need it. Left: the clean installation by our own steps in
+  `docs/programs.md`, the demo.
+- **Files move between C: and D:**: `move-between-drives`, `~/PocketNT-move`. Tested; left: one try in the app, with the tablet's storage as D:.
 - **32-bit programs that crash at random**: `x86-translator-address`, `~/PocketNT-x86-pr`. `xtajit.dll` was mapped above 4 GB, and x86 code at
   the low half of its address ran as ARM64 code; probably the c000001d of x86 Telegram. Left: the measurements on the final code, the app.
 - **Icons next to the clock and notifications**: `tray-messages`, `~/PocketNT-tray`. Left: every run.
-- **#408**, WinRust's taskbar instead of ours: `taskbar-choice`, `~/PocketNT-taskbar`. Left: every run.
+- **#408**, ours stays hidden while another taskbar, such as WinRust's, stands in for it: `taskbar-aside`, `~/PocketNT-aside`, after `tray-messages`.
+  Left: every run. A setting that starts another desktop instead of ours is kept for later: `taskbar-choice`, `~/PocketNT-taskbar`.
 - **Hard links without copies**: `hard-links`, `~/PocketNT-links`. A mistake loses files. Left: the build, 25 runs of `hardlinks`, the runs with
   kills, and Android 10, which we do not have.
 
