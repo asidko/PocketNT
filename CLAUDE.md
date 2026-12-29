@@ -49,6 +49,7 @@ it, `log OUT`, `stop`. A kernel builds in 25 s for one file. `XENV='POCKETNT_…
   every other session stops its Windows and waits.
 - **Graphics**: `GPU=1` draws with the tablet's GPU as the app does; without it WARP does, and faults of Adreno's driver do not show.
   `gpu.sh` builds that process, `driver.sh` our DLLs for Windows; `drivers DIR` and `gpu FILE` send them, `BIN=NAME` keeps them apart.
+- **Waiting for a script**: by its PID or a line in its log. `pgrep -f NAME` finds the waiting shell itself, so it never ends.
 - **Long runs**: `termux-wake-lock` first, or the tablet sleeps with its screen off; `termux-wake-unlock` at the end. Android empties `code_cache`
   when storage runs low: `push` again.
 - **Network**: Android cuts it for an app that is not on the screen: every name fails with code 3, every connection times out. `run` keeps it open
