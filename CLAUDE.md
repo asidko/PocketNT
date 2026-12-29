@@ -7,7 +7,8 @@ and bring over only the change. `origin` is our fork, `upstream` is everettjf/Po
 
 ## Working from an Android device
 
-- **One manager**: one session talks with the user. The others work and report to it, questions included.
+- **One manager**: one session talks with the user. The others work and report to it, questions included. If the user types into the window
+  of one of them, it answers in a line and passes on their exact words.
 - **A fault we find, we fix**, without asking first. The user decides on deleting their files and on a force-push.
 - **Every text that goes out in the user's name**, a comment as much as a pull request, waits for their yes to exactly that text. Ask for it by itself: a
   "yes" to two questions at once counts for neither.
@@ -91,34 +92,36 @@ with `screencap`.
 
 - **What goes in one**: a finished solution for the user. Split work only where each part alone is one; otherwise it is a single pull request,
   however large.
-- **Text**: as a developer writes it, in the first person and in short paragraphs: the problem as a user sees it, the cause with its exact error, the
-  change, and what was run, on which device and how. Only what was done, no list of what was not. `~/PocketNT-build/send/installer.md` is the model.
-  Show the user the full text first, one at a time; `~/PocketNT-build/tools/send.sh` opens the pull request with it.
+- **Text**: about 70 words, as a developer writes it: what a user sees, the cause with its exact error, the change, what was run on which device.
+  Only what was done, no list of what was not. `~/PocketNT-build/send/faults.md` is the model. Show the user the full text first, one at a time; if
+  they do not like it, three options. `~/PocketNT-build/tools/send.sh` opens the pull request with it.
 - **Branch**: `git worktree add -b NAME DIR upstream/main`, then apply `git diff upstream/main -- kernel tests` there. Push to `origin`.
   Upstream takes in 50 to 250 commits a day: `git fetch upstream` and rebase before the final build, so that what was tested is what is sent.
-- **Screenshots**: every pull request has some, before and after, cut to what matters (`~/PocketNT-build/tools/crop.py`). A console has a window only
-  if the desktop starts it: `run` a script with `wscript.exe` that starts `pntshell.exe`, waits 6 s and then starts the program. The user's newest are in
-  `~/storage/pictures/Screenshots`. Commit them to the branch `pr-assets` of `origin` and link them by commit on raw.githubusercontent.com.
+  Read what is new before starting, too: upstream may have fixed the same. An open pull request that conflicts gets `upstream/main` merged into its
+  branch, is tested again and pushed, without force.
+- **Screenshots**: every pull request has some, in a table with the heads Before and After, or just one where that makes no sense, cut to what matters
+  (`~/PocketNT-build/tools/crop.py`). A console has a window only if the desktop starts it: `run` a script with `wscript.exe` that starts
+  `pntshell.exe`, waits 6 s and then starts the program. The user's newest are in `~/storage/pictures/Screenshots`. `send.sh` puts them on the branch
+  `pr-assets` of `origin` and links them by commit.
 - **Before opening**: install the exact code of the pull request and go through what the user does, from the start. For a clean install,
   move the program's folders out of `rootfs` instead of deleting them.
 
 ## Open work (2026-12-29)
 
-One pull request each, in this order. #459 (files move between C: and D:) is open.
+#459 (files move between C: and D:), #460 (icons next to the clock), #462 (installers made with Inno Setup) and #465 (32-bit programs that crash at
+random) are open. Next, one pull request each, in this order:
 
-- **#302**, Office: `~/PocketNT-302`. Word, Excel and PowerPoint show documents in Microsoft's viewer mode. Office has two looks, and each draws in
-  its own way: test both. How each fact about Windows was seen: `~/PocketNT-build/office/evidence.md`. What the kernel evaluates of the
-  scrolling's bindings looks doubled with `tracker.cpp`, but Excel's row numbers need it. Left: the clean installation by our own steps in
-  `docs/programs.md`, the demo.
-- **32-bit programs that crash at random**: `x86-translator-address`, `~/PocketNT-x86-pr`. `xtajit.dll` was mapped above 4 GB, and x86 code at
-  the low half of its address ran as ARM64 code; probably the c000001d of x86 Telegram. Left: the measurements on the final code, the app.
-- **Icons next to the clock and notifications**: `tray-messages`, `~/PocketNT-tray`. Tested; left: the user's yes to the text.
-- **#408**, ours stays hidden while another taskbar, such as WinRust's, stands in for it: `taskbar-aside`, `~/PocketNT-aside`, after `tray-messages`.
-  Left: every run. A setting that starts another desktop instead of ours is kept for later: `taskbar-choice`, `~/PocketNT-taskbar`.
-- **Hard links without copies**: `hard-links`, `~/PocketNT-links`. A mistake loses files. Left: the build, 25 runs of `hardlinks`, the runs with
+- **Crashes that the fix for #416 leaves on Linux 5.10**: `write-faults`, `~/PocketNT-faults`. The text is approved.
+- **Our taskbar after WinRust has closed**: `taskbar-room`, `~/PocketNT-upshell`. The rest of #408 upstream did itself.
+- **#302**, Office: `office-302`, `~/PocketNT-302b`. Word, Excel and PowerPoint show documents in Microsoft's viewer mode. Office has two looks, and
+  each draws in its own way: test both. How each fact about Windows was seen: `~/PocketNT-build/office/evidence.md`. What the kernel evaluates of the
+  scrolling's bindings looks doubled with `tracker.cpp`, but Excel's row numbers need it. The clean installation works. Left: the demo, the text.
+- **Hard links without copies**: `hard-links`, `~/PocketNT-links`. A mistake loses files. Left: the runs in Windows, 25 of `hardlinks`, the runs with
   kills, and Android 10, which we do not have.
 
+A setting that starts another desktop instead of ours is kept for later: `taskbar-choice`, `~/PocketNT-taskbar`.
+
 Seen, not fixed: a 32-bit program that starts `pntshell.exe`, for example for an `.msi` file, gets the ARM64 copy in `SysWOW64`, which ends with
-c000007b.
+c000007b. For x86, upstream's tests `fibers` and `threads` fail on this tablet with and without our changes.
 
 #290 (MetaTrader) and #306 (Telegram Desktop) are in 0.2.6. Not tested: a trading account, a Telegram login.
