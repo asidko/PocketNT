@@ -49,8 +49,8 @@ it, `log OUT`, `stop`. A kernel builds in 25 s for one file. `XENV='POCKETNT_…
   `gpu.sh` builds that process, `driver.sh` our DLLs for Windows; `drivers DIR` and `gpu FILE` send them, `BIN=NAME` keeps them apart.
 - **Long runs**: `termux-wake-lock` first, or the tablet sleeps with its screen off; `termux-wake-unlock` at the end. Android empties `code_cache`
   when storage runs low: `push` again.
-- **Network**: Android cuts it for an app that is not on the screen, and every name fails with code 3. For the test app, some minutes:
-  `adb shell cmd deviceidle tempwhitelist -d 3600000 com.pocketnt.app.test`; repeat it before each run.
+- **Network**: Android cuts it for an app that is not on the screen: every name fails with code 3, every connection times out. `run` keeps it open
+  to its end. By hand, `adb shell cmd deviceidle tempwhitelist -d 300000 com.pocketnt.app.test` gives 5 minutes, the most that Android allows.
 - **Space**: look at `df` first. `-vv` or a loop of faults writes 1 GB a minute: `XENV=POCKETNT_LOG_LIMIT=50000000`, which `-vv` ignores.
 - **From a big program to a small one**: find the call that fails, then write 30 lines that make only that call, for ARM64 and x64
   (`zig c++ -target aarch64-windows-gnu`), send them with `put` and run `C:\t\X.exe`. It answers in 2 s instead of 60, and becomes the test.
