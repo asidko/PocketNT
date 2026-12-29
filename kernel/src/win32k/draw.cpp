@@ -707,29 +707,35 @@ static std::vector<Point> flatten_bezier(const std::vector<Point>& c) {
     return v;
 }
 
-// Alternate fill, a scan line at a time, sampling at pixel centres.
-Rects polygon_rects(const std::vector<Point>& v) {
+// A scan line at a time, sampling at pixel centres.
+Rects polygon_rects(const Point* p, const u32* counts, u32 n, bool winding) {
     Rects out;
-    if (v.size() < 3) return out;
-    i32 top = v[0].y, bottom = v[0].y;
-    for (auto& q : v) {
-        top = std::min(top, q.y);
-        bottom = std::max(bottom, q.y);
-    }
+    i32 top = INT32_MAX, bottom = INT32_MIN;
+    for (u32 k = 0, at = 0; k < n; ++k)
+        for (const u32 end = at + counts[k]; at < end; ++at) top = std::min(top, p[at].y), bottom = std::max(bottom, p[at].y);
+    if (top >= bottom) return out;
     bottom = std::min(bottom, top + 32768);
     size_t before = 0;  // first rectangle of the line above
     for (i32 y = top; y < bottom; ++y) {
-        std::vector<double> xs;
+        std::vector<std::pair<double, int>> edges;  // where one crosses the line, and whether it goes down or up
         double yc = y + 0.5;
-        for (size_t i = 0; i < v.size(); ++i) {
-            Point a = v[i], b = v[(i + 1) % v.size()];
-            if ((a.y <= yc) == (b.y <= yc)) continue;
-            xs.push_back(a.x + (yc - a.y) * (b.x - a.x) / (b.y - a.y));
-        }
-        std::sort(xs.begin(), xs.end());
+        const Point* v = p;
+        for (u32 k = 0; k < n; v += counts[k++])
+            for (u32 i = 0; i < counts[k]; ++i) {
+                Point a = v[i], b = v[(i + 1) % counts[k]];
+                if ((a.y <= yc) == (b.y <= yc)) continue;
+                edges.push_back({a.x + (yc - a.y) * (b.x - a.x) / (b.y - a.y), a.y < b.y ? 1 : -1});
+            }
+        std::sort(edges.begin(), edges.end());
         Rects line;
-        for (size_t i = 0; i + 1 < xs.size(); i += 2) {
-            Rect r{static_cast<i32>(std::ceil(xs[i] - 0.5)), y, static_cast<i32>(std::ceil(xs[i + 1] - 0.5)), y + 1};
+        double from = 0;
+        int in = 0;
+        for (auto& [x, way] : edges) {
+            const int was = in;
+            in = winding ? in + way : !in;
+            if (!was) from = x;
+            if (in) continue;
+            Rect r{static_cast<i32>(std::ceil(from - 0.5)), y, static_cast<i32>(std::ceil(x - 0.5)), y + 1};
             if (!r.empty()) line.push_back(r);
         }
         bool same = !line.empty() && out.size() - before == line.size();
@@ -743,6 +749,11 @@ Rects polygon_rects(const std::vector<Point>& v) {
         }
     }
     return out;
+}
+
+Rects polygon_rects(const std::vector<Point>& v) {
+    const u32 n = static_cast<u32>(v.size());
+    return polygon_rects(v.data(), &n, 1, false);
 }
 
 static void fill_polygon(Dc& d, const std::vector<Point>& v, u64 hbrush) {
@@ -892,8 +903,9 @@ NTSYS(NtGdiLineTo) {
     return 1;
 }
 
-// NtGdiPolyPolyDraw(hdc, POINT*, counts*, ncounts, type): 1 polygon, 2 polyline, 3 polybezier, 4 lineto
+// NtGdiPolyPolyDraw(hdc, POINT*, counts*, ncounts, type): 1 polygon, 2 polyline, 3 polybezier, 4 lineto, 6 a region (hdc: how it is filled)
 NTSYS(NtGdiPolyPolyDraw) {
+    if (c.arg32(4) == 6) return new_region(polygon_rects(gp<Point>(c.arg(1)), gp<u32>(c.arg(2)), c.arg32(3), c.arg32(0) == 2 /*WINDING*/));
     auto d = dc_of(c.arg(0));
     if (!d) return 0;
     u64 pts = c.arg(1), counts = c.arg(2);

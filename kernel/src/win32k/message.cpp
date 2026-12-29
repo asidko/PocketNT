@@ -75,7 +75,7 @@ u32 self(Call& c) { return static_cast<u32>(c.th->tid); }
 // What is in the queue now, as QS_* bits.
 u32 queue_bits(Queue& q) {
     u32 b = 0;
-    if (!q.posted.empty() || q.quit) b |= QS_POSTMESSAGE | QS_ALLPOSTMESSAGE;
+    if (!q.posted.empty() || !q.idle.empty() || q.quit) b |= QS_POSTMESSAGE | QS_ALLPOSTMESSAGE;
     if (!q.input.empty()) b |= QS_INPUT | QS_RAWINPUT;
     if (!q.sent.empty() || !q.ll_keys.empty()) b |= QS_SENDMESSAGE;
     if (q.paint_pending) b |= QS_PAINT;
@@ -843,6 +843,13 @@ bool next_message(Call& c, Queue& q, u64 hwnd, u32 lo, u32 hi, bool remove, Msg&
         if (remove) tm.due = t + std::max<u32>(tm.elapse, 10);
         return true;
     }
+    for (auto it = q.idle.begin(); it != q.idle.end(); ++it) {  // tell_when_idle
+        Msg im{*it, 0x60, 0, 0, static_cast<u32>(t)};
+        if (!filter_ok(im, hwnd, lo, hi)) continue;
+        m = im;
+        if (remove) q.idle.erase(it);
+        return true;
+    }
     return false;
 }
 
@@ -1100,9 +1107,18 @@ NTSYS(NtUserPostMessage) {
     return 1;
 }
 
-void post_dispatch(u64 h) {
+void tell_when_idle(u64 h) {
     UserGuard g;
-    if (Window* w = window(h)) post_message(w, 0x60, 1, 0);
+    Window* w = window(h);
+    if (!w) return;
+    Queue& q = queue_of(w->tid);
+    if (std::find(q.idle.begin(), q.idle.end(), w->hwnd) == q.idle.end()) q.idle.push_back(w->hwnd);
+    q.notify(QS_POSTMESSAGE);
+}
+// NtUserScheduleDispatchNotification(window): CoreMessaging has work that can wait. 2: the window will be told.
+NTSYS(NtUserScheduleDispatchNotification) {
+    tell_when_idle(c.arg(0));
+    return 2;
 }
 
 // NtUserPostThreadMessage(tid, msg, wParam, lParam)

@@ -97,10 +97,6 @@ std::u16string file_device_path(Object* o) {
 constexpr u32 FILE_ATTRIBUTE_READONLY = 0x1, FILE_ATTRIBUTE_HIDDEN = 0x2, FILE_ATTRIBUTE_SYSTEM = 0x4, FILE_ATTRIBUTE_DIRECTORY = 0x10,
               FILE_ATTRIBUTE_ARCHIVE = 0x20, FILE_ATTRIBUTE_NORMAL = 0x80, FILE_ATTRIBUTE_REPARSE_POINT = 0x400;
 
-static u64 nt_time(const timespec& ts) {
-    return static_cast<u64>(ts.tv_sec) * 10000000ull + ts.tv_nsec / 100 + 116444736000000000ull;
-}
-
 static std::string base_name(const std::string& p) {
     auto s = p.find_last_of('/');
     return s == std::string::npos ? p : p.substr(s + 1);

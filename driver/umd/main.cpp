@@ -47,6 +47,7 @@ struct Resource {
     u32 format, dimension, width, height, depth, mips, layers, samples, bind, stride;
     Slice written;    // how many bytes stream output has put in this buffer
     Slice memory;     // a buffer's, a staging or dynamic texture's
+    Slice shown;      // of a swap chain's last buffer: the frame that is on the screen, as the present has copied it
     u32 busy;         // the last submission that uses a staging resource
     u32 mapped;       // which part of a dynamic texture
     Surface* surface;
@@ -516,6 +517,11 @@ void copy_part(Use& u, Resource& to, u32 to_sub, u32 x, u32 y, u32 z, Resource& 
         b = min_u(b, from.bytes);
         if (b > a && x < to.bytes) copy_buffer(u, to, x, &from, a, {}, min_u(b - a, to.bytes - x));
         return;
+    }
+    if (from.shown) {
+        Resource frame = from;
+        frame.staging = true, frame.memory = from.shown, frame.shown = {}, frame.busy = 0;
+        return copy_part(u, to, to_sub, x, y, z, frame, from_sub, box);
     }
     if (planar(from.format) && planar(to.format)) {
         for (u32 n = 0; n < 2; ++n) {
@@ -1159,18 +1165,21 @@ struct PresentCallbackArgs {  // DXGIDDICB_PRESENT
     UINT interval;
 };
 
+// Has a picture copied to where the kernel can read it.
+HRESULT copy_out(Device& d, Resource& r, UINT sub) {
+    if (!r.surface)
+        if (HRESULT e = make_surface(d, r, nullptr); e < 0) return e;
+    Use u(d);
+    auto& k = u.add<PresentCmd>(Op::Present);
+    k.image = r.id, k.layer = sub / r.mips, k.to = r.surface->memory.place(), k.pitch = r.surface->pitch, k.width = r.width, k.height = r.height;
+    u.c.push();
+    return S_OK;
+}
 HRESULT WINAPI present(PresentArgs* a) {
     Device& d = dev(a->device);
     auto& r = *static_cast<Resource*>(a->from.p);
-    if (!r.surface)
-        if (HRESULT e = make_surface(d, r, nullptr); e < 0) return e;
-    {
-        Use u(d);
-        auto& k = u.add<PresentCmd>(Op::Present);
-        k.image = r.id, k.layer = a->from_sub / r.mips, k.to = r.surface->memory.place(), k.pitch = r.surface->pitch, k.width = r.width, k.height = r.height;
-        u.c.push();
-        if (!u.c.wait(u.c.serial())) return HRESULT(0x887A0005);
-    }
+    if (HRESULT e = copy_out(d, r, a->from_sub); e < 0) return e;
+    if (Use u(d); !u.c.wait(u.c.serial())) return HRESULT(0x887A0005);
     PresentCallbackArgs p;
     memset(&p, 0, sizeof p);
     p.from = r.surface->allocation;
@@ -1193,9 +1202,20 @@ struct Present1Args {  // DXGI_DDI_ARG_PRESENT1
     UINT flags, interval;
 };
 HRESULT WINAPI present1(Present1Args* a) {
+    // DirectComposition shows all textures that it has drawn on at once. The kernel hears of the last, and reads the others too.
     const Surface1& last = a->from[a->count - 1];
+    for (const Surface1* s = a->from; s != &last; ++s)
+        if (HRESULT e = copy_out(dev(a->device), *static_cast<Resource*>(s->resource.p), s->sub); e < 0) return e;
     PresentArgs p{a->device, last.resource, last.sub, a->to, a->to_sub, a->context, a->flags, a->interval};
     return present(&p);
+}
+struct RotateArgs { Handle device; const Handle* resources; UINT count; };
+HRESULT WINAPI rotate(RotateArgs* a) {
+    // A present copies, so the first buffer stays what is drawn to. The last one is now the frame that was shown: if the next one is
+    // new in parts only, Direct3D takes from there what else has changed since the buffer was drawn to.
+    auto &first = *static_cast<Resource*>(a->resources[0].p), &last = *static_cast<Resource*>(a->resources[a->count - 1].p);
+    if (&first != &last && first.surface) last.shown = first.surface->memory;
+    return S_OK;
 }
 struct GammaCaps { BOOL scale; float max, min; UINT points; float at[1025]; };
 struct GammaArgs { Handle device; GammaCaps* caps; };
@@ -1438,7 +1458,7 @@ HRESULT WINAPI create_device(Handle, CreateDeviceArgs* a) {
     g[2] = fn(fine);       // SetDisplayMode
     g[3] = fn(fine);       // SetResourcePriority
     g[4] = fn(residency);
-    g[5] = fn(fine);       // RotateResourceIdentities: a present copies, so the first buffer stays what is drawn to
+    g[5] = fn(rotate);
     g[6] = fn(blt);
     g[7] = fn(fine);       // ResolveSharedResource
     if (later) {

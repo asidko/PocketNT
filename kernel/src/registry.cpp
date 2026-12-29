@@ -1018,6 +1018,17 @@ static void fix_service(RegNode& n) {
     }
 }
 
+// What programs scroll with: Windows' own hears from the window manager where it is, ours (driver/ui) does without.
+static void fix_tracker(RegNode& n) {
+    for (auto& v : n.values) {
+        if (upcase(v.name) != u"DLLPATH") continue;
+        std::u16string path(reinterpret_cast<const char16_t*>(v.data.data()), v.data.size() / 2);
+        path = path.substr(0, path.rfind(u'\\') + 1) + u"pntui.dll" + u'\0';
+        auto* p = reinterpret_cast<const u8*>(path.data());
+        v.data.assign(p, p + path.size() * 2);
+    }
+}
+
 static void load_hive(RegNode& n);
 
 void reg_load(RegNode& n) {
@@ -1082,6 +1093,7 @@ static void load_hive(RegNode& n) {
         set_dword(n, u"SvcHostSplitThresholdInKB", 64u << 20);
     }
     if (n.parent && upcase(n.name) == u"SVCHOST" && upcase(n.parent->name) == u"CURRENTVERSION") fix_groups(n);
+    if (same_name(n.name, u"Windows.UI.Composition.Interactions.InteractionTracker")) fix_tracker(n);
     if (flags & nk::SymLink) {
         for (auto& v : n.values) {
             if (upcase(v.name) == u"SYMBOLICLINKVALUE" && v.type == reg::REG_LINK) {

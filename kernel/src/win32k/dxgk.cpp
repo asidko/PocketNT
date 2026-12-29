@@ -81,14 +81,7 @@ void adapter_ids(bool gpu, u32& vendor, u32& device) {
     }
 }
 constexpr u32 kTarget = 0x100;  // the display's number
-// The display shows 60 pictures a second, by the clock: there is no other sign of the real one here.
-constexpr u64 kPicture = 1'000'000'000 / 60;
 u32 blank_lines(u32 height) { return height / 24 + 1; }
-u64 display_clock() {
-    timespec t;
-    clock_gettime(CLOCK_MONOTONIC, &t);
-    return u64(t.tv_sec) * 1'000'000'000 + u64(t.tv_nsec);
-}
 
 // The GPU uses the phone's memory. Half of that is what a program may have of it: Android ends us for much more.
 u64 memory_for_pictures() { return host_memory().total / 2; }
@@ -665,10 +658,10 @@ NTSYS(NtUserHwndQueryRedirectionInfo) {
 
 // The frame of a flip model swap chain is used up: another one may come, and the program may draw on this
 // one's texture again. Direct3D 12 waits for that by a shared fence {value@0x1E0, handle@0x1F8}.
-// How many frames a device may have under way is counted by a semaphore: PresentLimitSemaphore@0x160. For a
-// swap chain of DirectComposition nothing is there, although the system calls show a wait for the semaphore just
-// before, on the same thread (th; null for other swap chains). Without it every frame after the third would wait for two seconds.
-static void frame_done(u64 p, Thread* th) {
+// How many frames a device may have under way is counted by a semaphore: PresentLimitSemaphore@0x160. Often nothing is
+// there, for a window's swap chain too, although Direct3D has waited for the semaphore just before, on the same thread.
+// Without it every frame after the third would wait for two seconds.
+static void frame_done(u64 p) {
     NTSTATUS s;
     if (u64 h = *gp<u64>(p + 0x1F8))
         if (auto o = ref_as<Shared>(h, pn::ObjType::Graphics, s))
@@ -679,7 +672,7 @@ static void frame_done(u64 p, Thread* th) {
             std::lock_guard lk(wait_mutex());
             sem->add(1, nullptr);
         }
-    if (auto slot = th ? std::move(th->frame_slot) : nullptr; slot && !*gp<u64>(p + 0x160)) {
+    if (auto slot = std::move(t_self->frame_slot); slot && !*gp<u64>(p + 0x160)) {
         std::lock_guard lk(wait_mutex());
         slot->add(1, nullptr);
     }
@@ -699,7 +692,6 @@ static std::shared_ptr<Frame> new_frame(size_t pixels) {
         }
         delete old;
     });
-    if (!pixels) return f;
     {
         std::lock_guard lk(mu);
         for (auto& s : spare)
@@ -752,24 +744,18 @@ static void to_8_bits(const decltype(Object::what)& a, u64 memory, std::vector<u
 }
 
 // A present to DirectComposition. The token at 0x168 {model, ...} says how: 2 is a frame of a swap
-// chain {fence value@0x178, surface handle@0x180}, 7 the end of drawing on the surfaces' texture.
-static NTSTATUS present_composed(Thread* th, u64 p, u32 flags, const std::shared_ptr<Object>& src, bool rgba, const std::vector<u32>& made) {
+// chain {fence value@0x178, surface handle@0x180}, 7 the end of drawing on textures that surfaces are in: a commit follows.
+static NTSTATUS present_composed(u64 p, u32 flags, const std::shared_ptr<Object>& src, bool rgba, const std::vector<u32>& made) {
     u32 model = *gp<u32>(p + 0x168);
-    auto& a = src->what;
-    auto f = new_frame(model == 2 ? size_t(a.width) * a.height : 0);
-    f->width = static_cast<i32>(a.width);
-    f->height = static_cast<i32>(a.height);
-    if (model == 7) {
-        f->source = src;
-        f->live = gp<u8>(src->memory);
-        f->pitch = a.pitch;
-        show_texture(f);
-        return st::SUCCESS;
-    }
+    if (model == 7) return st::SUCCESS;
     if (model != 2) {
         PN_INFO("[dxgk] present flags %x with token model %u is not supported", flags, model);
         return st::NOT_SUPPORTED;
     }
+    auto& a = src->what;
+    auto f = new_frame(size_t(a.width) * a.height);
+    f->width = static_cast<i32>(a.width);
+    f->height = static_cast<i32>(a.height);
     // The program may have drawn only some rectangles {count@0x494, up to 16 of them}; the rest stays as it was.
     std::vector<Rect> parts{{0, 0, f->width, f->height}};
     if (u32 n = *gp<u32>(p + 0x494); n && n <= 16) {
@@ -791,7 +777,7 @@ static NTSTATUS present_composed(Thread* th, u64 p, u32 flags, const std::shared
     }
     f->opaque = a.format == 88;
     if (!show_frame(*gp<u64>(p + 0x180), f)) return st::INVALID_HANDLE;
-    frame_done(p, th);
+    frame_done(p);
     return st::SUCCESS;
 }
 
@@ -834,10 +820,10 @@ NTSYS(NtGdiDdDDIPresent) {
     if (other_bits) to_8_bits(a, src->memory, made);
     // A flip without a window and without a token is of a program that has the whole screen for itself.
     const bool whole = (flags & 4) && !*gp<u64>(p + 8) && !*gp<u32>(p + 0x168);
-    if (!(flags & 1) && !*gp<u64>(p + 8) && !whole) return present_composed(c.th, p, flags, src, rgba, made);  // not Blt
+    if (!(flags & 1) && !*gp<u64>(p + 8) && !whole) return present_composed(p, flags, src, rgba, made);  // not Blt
     UserGuard lock;
     Window* w = whole ? whole_screen_window() : window(*gp<u64>(p + 8));
-    if (!w && whole) return frame_done(p, nullptr), st::SUCCESS;  // minimized: nobody sees it
+    if (!w && whole) return frame_done(p), st::SUCCESS;  // minimized: nobody sees it
     if (!w) return st::INVALID_PARAMETER;
     if (!(flags & 0x40)) to = Rect{0, 0, w->client().width(), w->client().height()};  // DstRectValid
     if (!(flags & 0x80)) from = Rect{0, 0, static_cast<i32>(a.width), static_cast<i32>(a.height)};  // SrcRectValid
@@ -866,7 +852,7 @@ NTSYS(NtGdiDdDDIPresent) {
         }
     }
     release_dc(h);
-    if (!(flags & 1)) frame_done(p, nullptr);  // a window's swap chain names its semaphore
+    if (!(flags & 1)) frame_done(p);
     return st::SUCCESS;
 }
 

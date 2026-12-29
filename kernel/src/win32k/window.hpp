@@ -248,6 +248,7 @@ struct Queue {
     sdeque<LlKey> ll_keys;  // low-level keyboard hook events (WH_KEYBOARD_LL) for this thread
     svector<Sent*> handling;  // taken off sent, being answered
     svector<Timer> timers;
+    svector<u64> idle;  // windows that want to hear when nothing else is left here
     bool quit = false;
     char16_t accent = 0;  // a dead key that waits for its letter
     char16_t packet = 0;  // what the last VK_PACKET stands for

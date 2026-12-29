@@ -67,9 +67,12 @@ inline Rect from_surface(const Dc& d, const Rect& r) {
     return Rect{d.axis() - r.right, r.top - d.org_y, d.axis() - r.left, r.bottom - d.org_y};
 }
 inline i32 pixel_x(const Dc& d, i32 x) { return d.mirrored() ? d.axis() - 1 - x : d.org_x + x; }
-// A closed polygon, and an ellipse or rounded rectangle as one.
+// A closed polygon, or n of them, with so many points each; and an ellipse or rounded rectangle as one.
 Rects polygon_rects(const std::vector<Point>& v);
+Rects polygon_rects(const Point* p, const u32* counts, u32 n, bool winding);
 std::vector<Point> ellipse_points(const Rect& r, i32 round_w, i32 round_h);
+
+u64 new_region(Rects r);
 
 // Works out the matrix gdi32 maps points with, from the DC's origins and world transform.
 void update_matrix(Dc& d);
