@@ -19,10 +19,12 @@ official release, signed with the maintainer's key. The scripts are in `~/Pocket
 want an NDK that Termux lacks.
 
 1. `~/PocketNT-build/kernel.sh` builds the kernel. It links our own `crtbegin_static.c`: with Termux's `crtbegin_dynamic.o` the kernel
-   links, but C++ globals are never made and it crashes at the start. It builds `~/PocketNT`: for another worktree, run a copy with its `cd` changed.
+   links, but C++ globals are never made and it crashes at the start. `kernel.sh DIR` takes another worktree, and `JOBS=2`
+   leaves room for another session's Windows.
 2. `~/PocketNT-build/build.sh` makes `PocketNT-Light.apk` from our Java code and kernel; the other native parts come from the official
    APK. After merging a new upstream release, download that APK and change its name in the script. `build.sh DIR NAME` takes another worktree.
-   For a change in `shell/`, run `scripts/build_shell.sh` and add `build/guest/pntshell.exe` to the files it copies: it takes only the DLLs.
+   It takes our own shell, DLLs and GPU process if they are built, and prints "own" for each: after a change in `shell/`, run
+   `scripts/build_shell.sh` first, for the others see "Graphics" below.
 3. `adb install -r` keeps Windows and its data, and ends the running Windows. Connecting is in the skill `tablet-adb`.
    Boox freezes the app after each install ("Activity class does not exist"): `adb shell pm enable com.pocketnt.app.test`.
 
@@ -100,8 +102,9 @@ with `screencap`.
 One pull request each, none pushed yet, in this order. The texts are in `~/PocketNT-build/pr-*.md`.
 
 - **#302**, Office: `~/PocketNT-302`. Word, Excel and PowerPoint show documents in Microsoft's viewer mode. Office has two looks, and each draws in
-  its own way: test both. How each fact about Windows was seen: `~/PocketNT-build/office/evidence.md`. Left: Word's old look sometimes draws the
-  text twice. What the kernel evaluates of the scrolling's bindings looks doubled with `tracker.cpp`, but Excel's row numbers need it.
+  its own way: test both. How each fact about Windows was seen: `~/PocketNT-build/office/evidence.md`. What the kernel evaluates of the
+  scrolling's bindings looks doubled with `tracker.cpp`, but Excel's row numbers need it. Left: the full test lists, the clean installation by our
+  own steps in `docs/programs.md`, the demo.
 - **32-bit programs that crash at random**: `x86-translator-address`, `~/PocketNT-x86-pr`. `xtajit.dll` was mapped above 4 GB, and x86 code at
   the low half of its address ran as ARM64 code; probably the c000001d of x86 Telegram. Left: the measurements on the final code, the app.
 - **Icons next to the clock and notifications**: `tray-messages`, `~/PocketNT-tray`. Left: every run.
