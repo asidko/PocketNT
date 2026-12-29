@@ -5,13 +5,13 @@
 Development on the tablet itself, in Termux. This section stays on `termux-dev`: start pull request branches from `upstream/main`
 and bring over only the change. `origin` is our fork, `upstream` is everettjf/PocketNT.
 
-## Working with Oleks
+## Working from an Android device
 
-- **One manager**: one session talks with Oleks. The others work and report to it, questions included.
-- **A fault we find, we fix**, without asking first. Oleks decides on deleting their files and on a force-push.
-- **Every text that goes out in their name**, a comment as much as a pull request, waits for their yes to exactly that text. Ask for it by itself: a
+- **One manager**: one session talks with the user. The others work and report to it, questions included.
+- **A fault we find, we fix**, without asking first. The user decides on deleting their files and on a force-push.
+- **Every text that goes out in the user's name**, a comment as much as a pull request, waits for their yes to exactly that text. Ask for it by itself: a
   "yes" to two questions at once counts for neither.
-- **The screen is theirs**: test without the app on it, and say so before it has to come up. The finished result they want to see, once, before the
+- **The screen is the user's**: test without the app on it, and say so before it has to come up. The finished result they want to see, once, before the
   pull request: its exact build installed, the programs it is about open, PocketNT in front and left there.
 
 ## Build and install
@@ -92,12 +92,12 @@ with `screencap`.
 - **What goes in one**: a finished solution for the user. Split work only where each part alone is one; otherwise it is a single pull request,
   however large.
 - **Text**: the problem as a user sees it, then headed one-line bullets for cause and change, then **Tested on** with what was not
-  tested. Show Oleks the full text first, one at a time. #306 is the model for a small change, #290 for a large one. They are in
+  tested. Show the user the full text first, one at a time. #306 is the model for a small change, #290 for a large one. They are in
   `~/PocketNT-build/send`.
 - **Branch**: `git worktree add -b NAME DIR upstream/main`, then apply `git diff upstream/main -- kernel tests` there. Push to `origin`.
   Upstream takes in 50 to 250 commits a day: `git fetch upstream` and rebase before the final build, so that what was tested is what is sent.
 - **Screenshots**: every pull request has some, before and after, cut to what matters (`~/PocketNT-build/tools/crop.py`). A console has a window only
-  if the desktop starts it: `run` a script with `wscript.exe` that starts `pntshell.exe`, waits 6 s and then starts the program. Oleks' newest are in
+  if the desktop starts it: `run` a script with `wscript.exe` that starts `pntshell.exe`, waits 6 s and then starts the program. The user's newest are in
   `~/storage/pictures/Screenshots`. Commit them to the branch `pr-assets` of `origin` and link them by commit on raw.githubusercontent.com.
 - **Before opening**: install the exact code of the pull request and go through what the user does, from the start. For a clean install,
   move the program's folders out of `rootfs` instead of deleting them.
@@ -112,7 +112,7 @@ One pull request each, in this order. #459 (files move between C: and D:) is ope
   `docs/programs.md`, the demo.
 - **32-bit programs that crash at random**: `x86-translator-address`, `~/PocketNT-x86-pr`. `xtajit.dll` was mapped above 4 GB, and x86 code at
   the low half of its address ran as ARM64 code; probably the c000001d of x86 Telegram. Left: the measurements on the final code, the app.
-- **Icons next to the clock and notifications**: `tray-messages`, `~/PocketNT-tray`. Tested; left: Oleks' yes to the text.
+- **Icons next to the clock and notifications**: `tray-messages`, `~/PocketNT-tray`. Tested; left: the user's yes to the text.
 - **#408**, ours stays hidden while another taskbar, such as WinRust's, stands in for it: `taskbar-aside`, `~/PocketNT-aside`, after `tray-messages`.
   Left: every run. A setting that starts another desktop instead of ours is kept for later: `taskbar-choice`, `~/PocketNT-taskbar`.
 - **Hard links without copies**: `hard-links`, `~/PocketNT-links`. A mistake loses files. Left: the build, 25 runs of `hardlinks`, the runs with
