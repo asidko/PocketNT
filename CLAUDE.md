@@ -9,8 +9,14 @@ and bring over only the change. `origin` is our fork, `upstream` is everettjf/Po
 
 - **One manager**: one session talks with the user. The others work and report to it, questions included. If the user types into the window
   of one of them, it answers in a line and passes on their exact words.
-- **Workers get a deadline** and one next step each, and tests run beside each other where memory allows. `~/PocketNT-build/tools/watch.py` in a Monitor
-  tells of a step over 3 minutes and of a worker that rests: put the sessions' files into its `W` first.
+- **Workers get a deadline** and one next step each, and tests run beside each other where memory allows. `~/PocketNT-build/tools/watch-workers.py
+  NAME=TRANSCRIPT..` in a Monitor tells of a step over 3 minutes and of a worker that rests; one that waits for its turn is not stuck.
+- **How many**: 3 or 4 at a time, and one finished before the next begins: the tablet is the limit, not the workers. One worktree and one `ROOT` each;
+  helpers only read the owner's worktree.
+- **Turns on the tablet**: every Windows through `~/PocketNT-build/tools/slot.sh run SCRIPT` (up to four, in order, each with 4.5 GB free), builds with
+  `slot.sh build`, measurements of time or load with `slot.sh alone`. The script stops its Windows at its end.
+- **A second pair of eyes**: before the user sees a finished change, another worker reads the diff and repeats the proof with a root of its own. It goes back until
+  nothing stops it.
 - **A worker that is stuck**: every step has a `timeout` of 2 minutes, or runs in the background with a log. When one takes over 3, read its command
   and look with `ps` at what it waits for. If nothing works there any more, end that process, not the worker, and tell it why and what comes next.
 - **A fault we find, we fix**, without asking first. The user decides on deleting their files and on a force-push.
@@ -22,7 +28,8 @@ and bring over only the change. `origin` is our fork, `upstream` is everettjf/Po
 ## Build and install
 
 "Our app" is **PocketNT Light**, `com.pocketnt.app.test`: a debug build, so `run-as` reaches its files. `com.pocketnt.app` is the
-official release, signed with the maintainer's key. The scripts are in `~/PocketNT-build`, outside the repo; the ones in `scripts/`
+user's daily one: a build of `main` from GitHub's CI, signed with our `debug.keystore`. Update it with `apksigner sign` and `adb install -r`;
+never uninstall it without asking, that deletes its Windows. The scripts are in `~/PocketNT-build`, outside the repo; the ones in `scripts/`
 want an NDK that Termux lacks.
 
 1. `~/PocketNT-build/kernel.sh` builds the kernel. It links our own `crtbegin_static.c`: with Termux's `crtbegin_dynamic.o` the kernel
@@ -32,7 +39,8 @@ want an NDK that Termux lacks.
    APK. After merging a new upstream release, download that APK and change its name in the script. `build.sh DIR NAME` takes another worktree.
    It takes our own shell, DLLs and GPU process if they are built, and prints "own" for each: after a change in `shell/`, run
    `scripts/build_shell.sh` first, for the others see "Graphics" below.
-3. `adb install -r` keeps Windows and its data, and ends the running Windows. Connecting is in the skill `tablet-adb`.
+3. `adb install -r` keeps Windows and its data, and ends the running Windows. `tools/adb-wait.sh` finds the port of wireless debugging, connects
+   and prints the serial; `getprop service.adb.tls.port` can be empty although it is on.
    Boox freezes the app after each install ("Activity class does not exist"): `adb shell pm enable com.pocketnt.app.test`.
 
 After a kernel change, run `cmd.exe /c ver` with it before installing.
@@ -72,32 +80,13 @@ In the app itself, start a program with this line in a script that `adb shell sh
 quote mark inside becomes part of the file's name:
 `am start -S -n com.pocketnt.app.test/com.pocketnt.app.MainActivity --es run "$(printf 'pntshell.exe\trun\tC:\\t\\X.cmd')"`
 
-- **A blank or wrong part of a window**: `tools/wins.cpp` lists the windows with their rectangles. What is inside, a modern program describes as a
-  tree of visuals: `tools/dcomp-dump.py COPY_OF_dcomp.cpp` makes a kernel write that tree, and each texture, to files. A type of 2000 or more that
-  the enum there does not name is one we do not draw.
-- **Windows' newer interfaces (WinRT) in a small program**, without headers: `python3 -I tools/re/winmd.py FILE.winmd NAME` lists the GUID and the
-  methods of one; a method's place in the vtable is 6 + its position.
-- **Hard links**: Android refuses `link()` and `FICLONE` in an app's folder, so each further name of a file is a copy and takes its room.
 - **Fail here without our changes, too**: `keystore`, `managed32`, `prefer32`, `signed`; for x86 `threads` and `packet`; until #467 is in, `fibers`,
   `codedata` and now and then `x64`. Run anything else that differs some 25 times with upstream's kernel before you call it known.
+- **A test that draws** needs a picture that is not symmetric, in several depths and directions: one colour everywhere hid an upside-down one.
 - **Tests**: `~/PocketNT-build/guest.sh` runs `tests/guest`; `scripts/test_device.sh` needs a root of its own that is not here. Show that a
   new test fails without the fix: keep the kernel from before.
+- **A hang, a crash, a wrong picture, Office, WinRT**: look into `docs/termux-debugging.md` first.
 - **Which program is a process?** `~/PocketNT-build/tools/who.sh`, through `run-as`, prints the command line of each.
-- **"Hangs"**: compare `utime` and `stime` in `/proc/PID/stat` with the clock first. Busy is slowness, idle is waiting. Then
-  `POCKETNT_COUNT=10` for the system calls per second, and `kill -USR2 PID` for where a thread is, written to the log. High `stime` with cheap
-  system calls means signals: count them by `pc` in `on_fault`. simpleperf cannot record on this tablet.
-- **A check that fails**: `-vv` logs every system call, some 10 MB a second, so use `timeout` and delete the log.
-  `tools/trace-end.py A.log B.log` finds where two runs part. A program may show its verdict long after the answer that caused it: compare
-  every answer with Wine's `dlls/ntdll/tests`, which run on real Windows too. The `-v` log leaves out all but the last calls.
-- **Misaligned access**: this processor has no LSE2, so ordered and atomic instructions of x64 code fault at odd addresses.
-  `kernel/src/unaligned.cpp` replaces those that do it often. Other threads run that code meanwhile: test with several.
-- **Access violation on a page that allows the access**: go by our own records (`AddressSpace`). In a process with several threads this Android
-  kernel says SEGV_MAPERR for every fault, and the processor says "translation" for a guard page and for a page that nobody has touched.
-- **Office** writes its own log to `AppData\Local\Temp\COMPUTER-DATE-TIME.log` (UTF-16, tabs) with the value `EnableLogging` in
-  `HKCU\Software\Microsoft\Office\16.0\Common\Logging`; it names the step that failed. Windows' licence service does not run here: documents open
-  with Microsoft's `SharedComputerLicensing` and the policy `ViewerMode`. The installer needs about 10 GB free.
-- `[fastfail] code 7` in x64 code is often the translator giving up on an exception at a `pc` it does not know.
-- MetaTrader's journals are in `AppData\Roaming\MetaQuotes\Terminal\*\logs`. "3221226505 files compiled" there is 0xC0000409, a crash.
 
 ## Pull requests
 
@@ -105,8 +94,8 @@ quote mark inside becomes part of the file's name:
   however large.
 - **Text**: about 70 words, as a developer writes it: what a user sees, the cause with its exact error, the change, what was run on which device.
   Only what was done, no list of what was not. Neutral, without "I" and "my".
-  `~/PocketNT-build/send/msi.md` is the model. Show the user the full text first, one at a time; if
-  they do not like it, three options. `~/PocketNT-build/tools/send.sh` opens the pull request with it.
+  `~/PocketNT-build/send/msi.md` is the model. Show the user three options, for one pull request at a time: A in the usual style of the merged
+  ones, B shorter, C with more of the cause; then the pictures. `~/PocketNT-build/tools/send.sh` opens the pull request with the chosen one.
 - **Branch**: `git worktree add -b NAME DIR upstream/main`, then apply `git diff upstream/main -- kernel tests` there. Push to `origin`.
   Upstream takes in 50 to 250 commits a day: `git fetch upstream` and rebase before the final build, so that what was tested is what is sent.
   Read what is new before starting, too: upstream may have fixed the same. An open pull request that conflicts gets `upstream/main` merged into its
@@ -126,20 +115,7 @@ quote mark inside becomes part of the file's name:
 - **Before opening**: install the exact code of the pull request and go through what the user does, from the start. For a clean install,
   move the program's folders out of `rootfs` instead of deleting them.
 
-## Open work (2026-12-29)
+## Open work
 
-Open: #459 (files move between C: and D:), #460 (icons next to the clock, and the processor's counters), #462 (installers made with Inno Setup),
-#465 (32-bit programs that crash at random), #466 (our taskbar after WinRust has closed), #467 (crashes on Linux 5.10) and #470 (`.msi` files
-from 32-bit programs). Next, one pull request each, in this order:
-
-- **#302**, Office: `office-302`, `~/PocketNT-302b`. Word, Excel and PowerPoint show documents in Microsoft's viewer mode. Office has two looks, and
-  each draws in its own way: test both. How each fact about Windows was seen: `~/PocketNT-build/office/evidence.md`. What the kernel evaluates of the
-  scrolling's bindings looks doubled with `tracker.cpp`, but Excel's row numbers need it. The clean installation works. Left: the demo, the text.
-- **Hard links without copies**: `hard-links`, `~/PocketNT-links`. A mistake loses files. Left: the runs in Windows, 25 of `hardlinks`, the runs with
-  kills, and Android 10, which we do not have.
-
-A setting that starts another desktop instead of ours is kept for later: `taskbar-choice`, `~/PocketNT-taskbar`.
-
-Seen, not fixed: uninstalling WinRust leaves an error box, "Windows cannot access the specified device", with upstream's shell, too.
-
-#290 (MetaTrader) and #306 (Telegram Desktop) are in 0.2.6. Not tested: a trading account, a Telegram login.
+Not kept here, as it changes daily: `gh pr list -R everettjf/PocketNT --author asidko`, `git worktree list`, and the drafts, notes and reviews in
+`~/PocketNT-build/send`. A setting that starts another desktop instead of ours is kept for later: `taskbar-choice`, `~/PocketNT-taskbar`.
