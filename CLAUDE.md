@@ -11,6 +11,8 @@ and bring over only the change. `origin` is our fork, `upstream` is everettjf/Po
   of one of them, it answers in a line and passes on their exact words.
 - **Workers get a deadline** and one next step each, and tests run beside each other where memory allows. `~/PocketNT-build/tools/watch.py` in a Monitor
   tells of a step over 3 minutes and of a worker that rests: put the sessions' files into its `W` first.
+- **A worker that is stuck**: every step has a `timeout` of 2 minutes, or runs in the background with a log. When one takes over 3, read its command
+  and look with `ps` at what it waits for. If nothing works there any more, end that process, not the worker, and tell it why and what comes next.
 - **A fault we find, we fix**, without asking first. The user decides on deleting their files and on a force-push.
 - **Every text that goes out in the user's name**, a comment as much as a pull request, waits for their yes to exactly that text. Ask for it by itself: a
   "yes" to two questions at once counts for neither.
