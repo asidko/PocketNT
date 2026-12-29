@@ -5,6 +5,13 @@
 Development on the tablet itself, in Termux. This section stays on `termux-dev`: start pull request branches from `upstream/main`
 and bring over only the change. `origin` is our fork, `upstream` is everettjf/PocketNT.
 
+## Working with Oleks
+
+- **One manager**: one session talks with Oleks. The others work and report to it, questions included.
+- **A fault we find, we fix**, without asking first. Oleks decides on the text of a pull request, on deleting their files, and on a force-push.
+- **The screen is theirs**: test without the app on it, and say so before it has to come up. The finished result they want to see, once, before the
+  pull request: its exact build installed, the programs it is about open, PocketNT in front and left there.
+
 ## Build and install
 
 "Our app" is **PocketNT Light**, `com.pocketnt.app.test`: a debug build, so `run-as` reaches its files. `com.pocketnt.app` is the
@@ -12,9 +19,10 @@ official release, signed with the maintainer's key. The scripts are in `~/Pocket
 want an NDK that Termux lacks.
 
 1. `~/PocketNT-build/kernel.sh` builds the kernel. It links our own `crtbegin_static.c`: with Termux's `crtbegin_dynamic.o` the kernel
-   links, but C++ globals are never made and it crashes at the start.
+   links, but C++ globals are never made and it crashes at the start. It builds `~/PocketNT`: for another worktree, run a copy with its `cd` changed.
 2. `~/PocketNT-build/build.sh` makes `PocketNT-Light.apk` from our Java code and kernel; the other native parts come from the official
-   APK. After merging a new upstream release, download that APK and change its name in the script.
+   APK. After merging a new upstream release, download that APK and change its name in the script. `build.sh DIR NAME` takes another worktree.
+   For a change in `shell/`, run `scripts/build_shell.sh` and add `build/guest/pntshell.exe` to the files it copies: it takes only the DLLs.
 3. `adb install -r` keeps Windows and its data, and ends the running Windows. Connecting is in the skill `tablet-adb`.
    Boox freezes the app after each install ("Activity class does not exist"): `adb shell pm enable com.pocketnt.app.test`.
 
@@ -28,8 +36,11 @@ it, `log OUT`, `stop`. A kernel builds in 25 s for one file. `XENV='POCKETNT_…
 
 - **A Windows of its own**: `ROOT=NAME` is a Windows of its own, made by `headless.sh root`; without it, the app's. One Windows per root: close
   the app first. A new root links to the app's files, so a file that Windows writes to must be a copy in it.
-- **Memory**: one Windows at a time, `stop` after each run, and agents take turns. Three left over made Android end Termux with this session
-  (`dumpsys activity exit-info com.termux` says LOW_MEMORY). `run` refuses under 2.5 GB.
+- **Memory**: `stop` after each run. Three Windows left over made Android end Termux with every session in it (`dumpsys activity exit-info
+  com.termux` says LOW_MEMORY). `run` refuses under 2.5 GB. Beside another session's Windows, start one small job at a time, with over 4.5 GB
+  available (`free -m`), its own `ROOT` and `BIN`, and builds with `nice` and `-j2`.
+- **The tablet for one session alone**, for timing, an installation or the app: `touch $TMPDIR/office-alone`, and remove it after. While it is there,
+  every other session stops its Windows and waits.
 - **Graphics**: `GPU=1` draws with the tablet's GPU as the app does; without it WARP does, and faults of Adreno's driver do not show.
   `gpu.sh` builds that process, `driver.sh` our DLLs for Windows; `drivers DIR` and `gpu FILE` send them, `BIN=NAME` keeps them apart.
 - **Long runs**: `termux-wake-lock` first, or the tablet sleeps with its screen off; `termux-wake-unlock` at the end. Android empties `code_cache`
@@ -73,9 +84,12 @@ with `screencap`.
 
 ## Pull requests
 
+- **What goes in one**: a finished solution for the user. Split work only where each part alone is one; otherwise it is a single pull request,
+  however large.
 - **Text**: the problem as a user sees it, then headed one-line bullets for cause and change, then **Tested on** with what was not
   tested. Show Oleks the full text first. #290 is the model.
 - **Branch**: `git worktree add -b NAME DIR upstream/main`, then apply `git diff upstream/main -- kernel tests` there. Push to `origin`.
+  Upstream takes in 50 to 250 commits a day: `git fetch upstream` and rebase before the final build, so that what was tested is what is sent.
 - **Screenshots**: Oleks' newest in `~/storage/pictures/Screenshots`. Commit them to the branch `pr-assets` of `origin` and link them by
   commit on raw.githubusercontent.com.
 - **Before opening**: install the exact code of the pull request and go through what the user does, from the start. For a clean install,
@@ -83,8 +97,16 @@ with `screencap`.
 
 ## Open work (2026-12-29)
 
-- **#302**, Office: branch `office-click-to-run` in `~/PocketNT-302`. Word, Excel and PowerPoint show documents in Microsoft's viewer mode. Office
-  has two looks, and each draws in its own way: test both. How each fact about Windows was seen: `~/PocketNT-build/office/evidence.md`.
-- #290 (MetaTrader) and #306 (Telegram Desktop) are in 0.2.6. Not tested: a trading account, a Telegram login.
-- **x86 Telegram crashed once** in 49 starts, in the app with the GPU, on our build: c000001d, x86 code of `combase.dll` run as ARM64. 40 starts
-  without the app and the GPU, half of them without the changes of #290, had none. If it comes back, keep the log.
+One pull request each, none pushed yet, in this order. The texts are in `~/PocketNT-build/pr-*.md`.
+
+- **#302**, Office: `~/PocketNT-302`. Word, Excel and PowerPoint show documents in Microsoft's viewer mode. Office has two looks, and each draws in
+  its own way: test both. How each fact about Windows was seen: `~/PocketNT-build/office/evidence.md`. Left: Word's old look sometimes draws the
+  text twice. What the kernel evaluates of the scrolling's bindings looks doubled with `tracker.cpp`, but Excel's row numbers need it.
+- **32-bit programs that crash at random**: `x86-translator-address`, `~/PocketNT-x86-pr`. `xtajit.dll` was mapped above 4 GB, and x86 code at
+  the low half of its address ran as ARM64 code; probably the c000001d of x86 Telegram. Left: the measurements on the final code, the app.
+- **Icons next to the clock and notifications**: `tray-messages`, `~/PocketNT-tray`. Left: every run.
+- **#408**, WinRust's taskbar instead of ours: `taskbar-choice`, `~/PocketNT-taskbar`. Left: every run.
+- **Hard links without copies**: `hard-links`, `~/PocketNT-links`. A mistake loses files. Left: the build, 25 runs of `hardlinks`, the runs with
+  kills, and Android 10, which we do not have.
+
+#290 (MetaTrader) and #306 (Telegram Desktop) are in 0.2.6. Not tested: a trading account, a Telegram login.
