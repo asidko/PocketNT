@@ -14,14 +14,20 @@ and bring over only the change. `origin` is our fork, `upstream` is everettjf/Po
 - **How many**: 3 or 4 at a time, and one finished before the next begins: the tablet is the limit, not the workers. One worktree and one `ROOT` each;
   helpers only read the owner's worktree.
 - **Turns on the tablet**: every Windows through `~/PocketNT-build/tools/slot.sh run SCRIPT` (up to four, in order, each with 4.5 GB free), builds with
-  `slot.sh build`, measurements of time or load with `slot.sh alone`. The script stops its Windows at its end.
+  `slot.sh build`, measurements of time or load with `slot.sh alone`. The script stops its Windows at its end. Each turn
+  queues anew: one script with thirty tests, not thirty turns. `adb install` and `am start -S` of our app end every worker's Windows: only within `alone`.
 - **A second pair of eyes**: before the user sees a finished change, another worker reads the diff and repeats the proof with a root of its own. It goes back until
   nothing stops it.
 - **A worker that is stuck**: every step has a `timeout` of 2 minutes, or runs in the background with a log. When one takes over 3, read its command
   and look with `ps` at what it waits for. If nothing works there any more, end that process, not the worker, and tell it why and what comes next.
 - **A fault we find, we fix**, without asking first. The user decides on deleting their files and on a force-push.
-- **Every text that goes out in the user's name**, a comment as much as a pull request, waits for their yes to exactly that text. Ask for it by itself: a
-  "yes" to two questions at once counts for neither.
+- **Texts in the user's name**: those of pull requests go out in their usual style without asking (their word of 2026-12-29), once tests, `/simplify` and
+  the review are through, and they get the link. A comment in an issue waits for their yes to exactly that text.
+- **Is it still broken?** `git fetch upstream` and read the new titles before a diagnosis goes into its second half hour, and again before the final build: Task
+  Manager's 0 % was mended there while a worker looked for its cause for two hours.
+- **Ready goes out**: what is reviewed is sent; what is found beside it goes on a branch `NAME-2`. A branch that is out is not amended or moved.
+- **Only what is proven**: a line that the fault does not need, with weaker evidence, leaves the commit. A number in a text is checked by looking at the
+  pictures or lines behind it: "8 torn frames" were strips that the test program painted late.
 - **The screen is the user's**: test without the app on it, and say so before it has to come up. The finished result they want to see, once, before the
   pull request: its exact build installed, the programs it is about open, PocketNT in front and left there.
 
@@ -30,7 +36,7 @@ and bring over only the change. `origin` is our fork, `upstream` is everettjf/Po
 "Our app" is **PocketNT Light**, `com.pocketnt.app.test`: a debug build, so `run-as` reaches its files. `com.pocketnt.app` is the
 user's daily one: a build of `main` from GitHub's CI, signed with our `debug.keystore`. Update it with `apksigner sign` and `adb install -r`;
 never uninstall it without asking, that deletes its Windows. The scripts are in `~/PocketNT-build`, outside the repo; the ones in `scripts/`
-want an NDK that Termux lacks.
+want an NDK that Termux lacks. `kernel.sh` compiles through `ccache`, shared by all worktrees: a second one on the same base takes most files from it.
 
 1. `~/PocketNT-build/kernel.sh` builds the kernel. It links our own `crtbegin_static.c`: with Termux's `crtbegin_dynamic.o` the kernel
    links, but C++ globals are never made and it crashes at the start. `kernel.sh DIR` takes another worktree, and `JOBS=2`
@@ -94,8 +100,8 @@ quote mark inside becomes part of the file's name:
   however large.
 - **Text**: about 70 words, as a developer writes it: what a user sees, the cause with its exact error, the change, what was run on which device.
   Only what was done, no list of what was not. Neutral, without "I" and "my".
-  `~/PocketNT-build/send/msi.md` is the model. Show the user three options, for one pull request at a time: A in the usual style of the merged
-  ones, B shorter, C with more of the cause; then the pictures. `~/PocketNT-build/tools/send.sh` opens the pull request with the chosen one.
+  `~/PocketNT-build/send/msi.md` is the model. The user picks the plain, short style every time: `hungbar.md` beside it is their
+  choice. `bash ~/PocketNT-build/tools/send.sh BRANCH TEXT PLACE=PICTURE..` opens the pull request and compares the text online.
 - **Branch**: `git worktree add -b NAME DIR upstream/main`, then apply `git diff upstream/main -- kernel tests` there. Push to `origin`.
   Upstream takes in 50 to 250 commits a day: `git fetch upstream` and rebase before the final build, so that what was tested is what is sent.
   Read what is new before starting, too: upstream may have fixed the same. An open pull request that conflicts gets `upstream/main` merged into its
@@ -106,7 +112,7 @@ quote mark inside becomes part of the file's name:
   `pr-assets` of `origin` and links them by commit.
 - **Squash**: a pull request goes out as one commit, so squash the branch before its first push. One that is already open stays as it is
   up to 5 commits; with more, ask the user, as squashing needs a force-push.
-- **Order**: `/simplify` over the change, then the final build and the last round of tests, then the pull request.
+- **Order**: `/simplify` over the final change, again if a review added code, then the final build and the last round of tests, then the pull request.
 - **After opening**: watch its checks. A red one is ours to fix, also if the fault is upstream's: read the job's log and find the cause before a
   second run.
 - **Issues**: `Fixes #N` at the end of the text, if the change solves all of the issue. Otherwise a comment of about 20 words, if the issue's log
