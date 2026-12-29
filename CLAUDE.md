@@ -103,16 +103,19 @@ with `screencap`.
   (`~/PocketNT-build/tools/crop.py`). A console has a window only if the desktop starts it: `run` a script with `wscript.exe` that starts
   `pntshell.exe`, waits 6 s and then starts the program. The user's newest are in `~/storage/pictures/Screenshots`. `send.sh` puts them on the branch
   `pr-assets` of `origin` and links them by commit.
+- **Squash**: a pull request goes out as one commit, so squash the branch before its first push. In one that is already open, squashing needs a
+  force-push, so the user decides.
+- **Order**: `/simplify` over the change, then the final build and the last round of tests, then the pull request.
 - **Before opening**: install the exact code of the pull request and go through what the user does, from the start. For a clean install,
   move the program's folders out of `rootfs` instead of deleting them.
 
 ## Open work (2026-12-29)
 
-#459 (files move between C: and D:), #460 (icons next to the clock), #462 (installers made with Inno Setup) and #465 (32-bit programs that crash at
-random) are open. Next, one pull request each, in this order:
+Open: #459 (files move between C: and D:), #460 (icons next to the clock, and the processor's counters), #462 (installers made with Inno Setup),
+#465 (32-bit programs that crash at random), #466 (our taskbar after WinRust has closed) and #467 (crashes on Linux 5.10). Next, one pull request
+each, in this order:
 
-- **Crashes that the fix for #416 leaves on Linux 5.10**: `write-faults`, `~/PocketNT-faults`. The text is approved.
-- **Our taskbar after WinRust has closed**: `taskbar-room`, `~/PocketNT-upshell`. The rest of #408 upstream did itself.
+- **An `.msi` file opened by a 32-bit program**: `msi-from-32bit`, `~/PocketNT-msi`. Left: the pictures, the full test lists, the text.
 - **#302**, Office: `office-302`, `~/PocketNT-302b`. Word, Excel and PowerPoint show documents in Microsoft's viewer mode. Office has two looks, and
   each draws in its own way: test both. How each fact about Windows was seen: `~/PocketNT-build/office/evidence.md`. What the kernel evaluates of the
   scrolling's bindings looks doubled with `tracker.cpp`, but Excel's row numbers need it. The clean installation works. Left: the demo, the text.
@@ -121,7 +124,7 @@ random) are open. Next, one pull request each, in this order:
 
 A setting that starts another desktop instead of ours is kept for later: `taskbar-choice`, `~/PocketNT-taskbar`.
 
-Seen, not fixed: a 32-bit program that starts `pntshell.exe`, for example for an `.msi` file, gets the ARM64 copy in `SysWOW64`, which ends with
-c000007b. For x86, upstream's tests `fibers` and `threads` fail on this tablet with and without our changes.
+Seen, not fixed: uninstalling WinRust leaves an error box, "Windows cannot access the specified device", with upstream's shell, too.
+For x86, upstream's tests `fibers` and `threads` fail on this tablet with and without our changes.
 
 #290 (MetaTrader) and #306 (Telegram Desktop) are in 0.2.6. Not tested: a trading account, a Telegram login.
