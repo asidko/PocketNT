@@ -103,8 +103,8 @@ with `screencap`.
   (`~/PocketNT-build/tools/crop.py`). A console has a window only if the desktop starts it: `run` a script with `wscript.exe` that starts
   `pntshell.exe`, waits 6 s and then starts the program. The user's newest are in `~/storage/pictures/Screenshots`. `send.sh` puts them on the branch
   `pr-assets` of `origin` and links them by commit.
-- **Squash**: a pull request goes out as one commit, so squash the branch before its first push. In one that is already open, squashing needs a
-  force-push, so the user decides.
+- **Squash**: a pull request goes out as one commit, so squash the branch before its first push. One that is already open stays as it is
+  up to 5 commits; with more, ask the user, as squashing needs a force-push.
 - **Order**: `/simplify` over the change, then the final build and the last round of tests, then the pull request.
 - **Before opening**: install the exact code of the pull request and go through what the user does, from the start. For a clean install,
   move the program's folders out of `rootfs` instead of deleting them.
