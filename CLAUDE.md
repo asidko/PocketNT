@@ -91,9 +91,9 @@ with `screencap`.
 
 - **What goes in one**: a finished solution for the user. Split work only where each part alone is one; otherwise it is a single pull request,
   however large.
-- **Text**: the problem as a user sees it, then headed one-line bullets for cause and change, then **Tested on** with what was not
-  tested. Show the user the full text first, one at a time. #306 is the model for a small change, #290 for a large one. They are in
-  `~/PocketNT-build/send`.
+- **Text**: as a developer writes it, in the first person and in short paragraphs: the problem as a user sees it, the cause with its exact error, the
+  change, and what was run, on which device and how. Only what was done, no list of what was not. `~/PocketNT-build/send/installer.md` is the model.
+  Show the user the full text first, one at a time; `~/PocketNT-build/tools/send.sh` opens the pull request with it.
 - **Branch**: `git worktree add -b NAME DIR upstream/main`, then apply `git diff upstream/main -- kernel tests` there. Push to `origin`.
   Upstream takes in 50 to 250 commits a day: `git fetch upstream` and rebase before the final build, so that what was tested is what is sent.
 - **Screenshots**: every pull request has some, before and after, cut to what matters (`~/PocketNT-build/tools/crop.py`). A console has a window only
