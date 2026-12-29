@@ -26,16 +26,22 @@ Without the app and without touching the screen: `~/PocketNT-build/headless.sh` 
 SECONDS PROGRAM ARG..` in the background, then `still OUT.png` for the screen once it rests, `click X Y OUT.png` for a click and what comes of
 it, `log OUT`, `stop`. A kernel builds in 25 s for one file. `XENV='POCKETNT_…=…'` passes the kernel's switches.
 
-- **Several at once**: `ROOT=NAME` is a Windows of its own, made by `headless.sh root`; without it, the app's. One Windows per root: close
+- **A Windows of its own**: `ROOT=NAME` is a Windows of its own, made by `headless.sh root`; without it, the app's. One Windows per root: close
   the app first. A new root links to the app's files, so a file that Windows writes to must be a copy in it.
+- **Memory**: one Windows at a time, `stop` after each run, and agents take turns. Three left over made Android end Termux with this session
+  (`dumpsys activity exit-info com.termux` says LOW_MEMORY). `run` refuses under 2.5 GB.
+- **Graphics**: `GPU=1` draws with the tablet's GPU as the app does; without it WARP does, and faults of Adreno's driver do not show.
+  `gpu.sh` builds that process, `driver.sh` our DLLs for Windows; `drivers DIR` and `gpu FILE` send them, `BIN=NAME` keeps them apart.
+- **Long runs**: `termux-wake-lock` first, or the tablet sleeps with its screen off; `termux-wake-unlock` at the end. Android empties `code_cache`
+  when storage runs low: `push` again.
 - **Network**: Android cuts it for an app that is not on the screen, and every name fails with code 3. For the test app, some minutes:
   `adb shell cmd deviceidle tempwhitelist -d 3600000 com.pocketnt.app.test`; repeat it before each run.
 - **Space**: look at `df` first. `-vv` or a loop of faults writes 1 GB a minute: `XENV=POCKETNT_LOG_LIMIT=50000000`, which `-vv` ignores.
 - **From a big program to a small one**: find the call that fails, then write 30 lines that make only that call, for ARM64 and x64
   (`zig c++ -target aarch64-windows-gnu`), send them with `put` and run `C:\t\X.exe`. It answers in 2 s instead of 60, and becomes the test.
-- **What does Windows expect?** Read how its own DLL uses our answer: `python3 -I ~/PocketNT-build/tools/re/pecode.py`, or
-  `llvm-objdump -d` from the export's address in DLLs for x64 and ARM64 together. Some win32k services return an error with 0 for success,
-  others 1 for success: `NtGdiGetFontFileInfo` had it the wrong way round, and every font failed in Word.
+- **What does Windows expect?** CONTRIBUTING.md's clean room counts, so look from the outside: print the words behind each argument, write a
+  program that sets one property to a known value and see what arrives, try both possible answers. An HRESULT of 0x80070001 is our own 1 coming
+  back: some win32k services return an error with 0 for success, others 1 for success. Note for each fact how it was seen: the pull request needs it.
 
 In the app itself, start a program with `am start -S -n com.pocketnt.app.test/com.pocketnt.app.MainActivity --es run "'C:\...'"` and look
 with `screencap`.
@@ -75,10 +81,10 @@ with `screencap`.
 - **Before opening**: install the exact code of the pull request and go through what the user does, from the start. For a clean install,
   move the program's folders out of `rootfs` instead of deleting them.
 
-## Open work (2026-12-28)
+## Open work (2026-12-29)
 
-- **#302**, Office: branch `office-click-to-run` in `~/PocketNT-quota`, not pushed. Word shows a document. Left: the page is blank in Word's new
-  look (Windows.UI.Composition), fonts from `.ttc` files in DirectWrite, Excel and PowerPoint, an installation from start to end.
+- **#302**, Office: branch `office-click-to-run` in `~/PocketNT-302`. Word, Excel and PowerPoint show documents in Microsoft's viewer mode. Office
+  has two looks, and each draws in its own way: test both. How each fact about Windows was seen: `~/PocketNT-build/office/evidence.md`.
 - #290 (MetaTrader) and #306 (Telegram Desktop) are in 0.2.6. Not tested: a trading account, a Telegram login.
 - **x86 Telegram crashed once** in 49 starts, in the app with the GPU, on our build: c000001d, x86 code of `combase.dll` run as ARM64. 40 starts
   without the app and the GPU, half of them without the changes of #290, had none. If it comes back, keep the log.
