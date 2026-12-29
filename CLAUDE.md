@@ -93,7 +93,8 @@ with `screencap`.
 - **What goes in one**: a finished solution for the user. Split work only where each part alone is one; otherwise it is a single pull request,
   however large.
 - **Text**: about 70 words, as a developer writes it: what a user sees, the cause with its exact error, the change, what was run on which device.
-  Only what was done, no list of what was not. `~/PocketNT-build/send/faults.md` is the model. Show the user the full text first, one at a time; if
+  Only what was done, no list of what was not. Neutral, without "I" and "my".
+  `~/PocketNT-build/send/msi.md` is the model. Show the user the full text first, one at a time; if
   they do not like it, three options. `~/PocketNT-build/tools/send.sh` opens the pull request with it.
 - **Branch**: `git worktree add -b NAME DIR upstream/main`, then apply `git diff upstream/main -- kernel tests` there. Push to `origin`.
   Upstream takes in 50 to 250 commits a day: `git fetch upstream` and rebase before the final build, so that what was tested is what is sent.
@@ -112,10 +113,9 @@ with `screencap`.
 ## Open work (2026-12-29)
 
 Open: #459 (files move between C: and D:), #460 (icons next to the clock, and the processor's counters), #462 (installers made with Inno Setup),
-#465 (32-bit programs that crash at random), #466 (our taskbar after WinRust has closed) and #467 (crashes on Linux 5.10). Next, one pull request
-each, in this order:
+#465 (32-bit programs that crash at random), #466 (our taskbar after WinRust has closed), #467 (crashes on Linux 5.10) and #470 (`.msi` files
+from 32-bit programs). Next, one pull request each, in this order:
 
-- **An `.msi` file opened by a 32-bit program**: `msi-from-32bit`, `~/PocketNT-msi`. Left: the pictures, the full test lists, the text.
 - **#302**, Office: `office-302`, `~/PocketNT-302b`. Word, Excel and PowerPoint show documents in Microsoft's viewer mode. Office has two looks, and
   each draws in its own way: test both. How each fact about Windows was seen: `~/PocketNT-build/office/evidence.md`. What the kernel evaluates of the
   scrolling's bindings looks doubled with `tracker.cpp`, but Excel's row numbers need it. The clean installation works. Left: the demo, the text.
