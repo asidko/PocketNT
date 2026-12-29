@@ -38,8 +38,9 @@ Without the app and without touching the screen: `~/PocketNT-build/headless.sh` 
 SECONDS PROGRAM ARG..` in the background, then `still OUT.png` for the screen once it rests, `click X Y OUT.png` for a click and what comes of
 it, `log OUT`, `stop`. A kernel builds in 25 s for one file. `XENV='POCKETNT_…=…'` passes the kernel's switches.
 
-- **A Windows of its own**: `ROOT=NAME` is a Windows of its own, made by `headless.sh root`; without it, the app's. One Windows per root: close
-  the app first. A new root links to the app's files, so a file that Windows writes to must be a copy in it.
+- **A Windows of its own**: `ROOT=NAME` is a Windows of its own, made by `headless.sh root`. One Windows per root. A new root links to the app's
+  files, so a file that Windows writes to must be a copy in it. Set `ROOT` and `BIN` in every single call, as variables do not outlive it: a `stop`
+  without `ROOT` closes the app and its Windows, whoever works in it. While `office-alone` is there, such calls need `OFFICE=1`.
 - **Memory**: `stop` after each run. Three Windows left over made Android end Termux with every session in it (`dumpsys activity exit-info
   com.termux` says LOW_MEMORY). `run` refuses under 2.5 GB. Beside another session's Windows, start one small job at a time, with over 4.5 GB
   available (`free -m`), its own `ROOT` and `BIN`, and builds with `nice` and `-j2`.
@@ -91,29 +92,33 @@ with `screencap`.
 - **What goes in one**: a finished solution for the user. Split work only where each part alone is one; otherwise it is a single pull request,
   however large.
 - **Text**: the problem as a user sees it, then headed one-line bullets for cause and change, then **Tested on** with what was not
-  tested. Show Oleks the full text first. #290 is the model.
+  tested. Show Oleks the full text first, one at a time. #306 is the model for a small change, #290 for a large one. They are in
+  `~/PocketNT-build/send`.
 - **Branch**: `git worktree add -b NAME DIR upstream/main`, then apply `git diff upstream/main -- kernel tests` there. Push to `origin`.
   Upstream takes in 50 to 250 commits a day: `git fetch upstream` and rebase before the final build, so that what was tested is what is sent.
-- **Screenshots**: Oleks' newest in `~/storage/pictures/Screenshots`. Commit them to the branch `pr-assets` of `origin` and link them by
-  commit on raw.githubusercontent.com.
+- **Screenshots**: every pull request has some, before and after, cut to what matters (`~/PocketNT-build/tools/crop.py`). A console has a window only
+  if the desktop starts it: `run` a script with `wscript.exe` that starts `pntshell.exe`, waits 6 s and then starts the program. Oleks' newest are in
+  `~/storage/pictures/Screenshots`. Commit them to the branch `pr-assets` of `origin` and link them by commit on raw.githubusercontent.com.
 - **Before opening**: install the exact code of the pull request and go through what the user does, from the start. For a clean install,
   move the program's folders out of `rootfs` instead of deleting them.
 
 ## Open work (2026-12-29)
 
-One pull request each, none pushed yet, in this order. The texts are in `~/PocketNT-build/pr-*.md`.
+One pull request each, in this order. #459 (files move between C: and D:) is open.
 
 - **#302**, Office: `~/PocketNT-302`. Word, Excel and PowerPoint show documents in Microsoft's viewer mode. Office has two looks, and each draws in
   its own way: test both. How each fact about Windows was seen: `~/PocketNT-build/office/evidence.md`. What the kernel evaluates of the
   scrolling's bindings looks doubled with `tracker.cpp`, but Excel's row numbers need it. Left: the clean installation by our own steps in
   `docs/programs.md`, the demo.
-- **Files move between C: and D:**: `move-between-drives`, `~/PocketNT-move`. Tested; left: one try in the app, with the tablet's storage as D:.
 - **32-bit programs that crash at random**: `x86-translator-address`, `~/PocketNT-x86-pr`. `xtajit.dll` was mapped above 4 GB, and x86 code at
   the low half of its address ran as ARM64 code; probably the c000001d of x86 Telegram. Left: the measurements on the final code, the app.
-- **Icons next to the clock and notifications**: `tray-messages`, `~/PocketNT-tray`. Left: every run.
+- **Icons next to the clock and notifications**: `tray-messages`, `~/PocketNT-tray`. Tested; left: Oleks' yes to the text.
 - **#408**, ours stays hidden while another taskbar, such as WinRust's, stands in for it: `taskbar-aside`, `~/PocketNT-aside`, after `tray-messages`.
   Left: every run. A setting that starts another desktop instead of ours is kept for later: `taskbar-choice`, `~/PocketNT-taskbar`.
 - **Hard links without copies**: `hard-links`, `~/PocketNT-links`. A mistake loses files. Left: the build, 25 runs of `hardlinks`, the runs with
   kills, and Android 10, which we do not have.
+
+Seen, not fixed: a 32-bit program that starts `pntshell.exe`, for example for an `.msi` file, gets the ARM64 copy in `SysWOW64`, which ends with
+c000007b.
 
 #290 (MetaTrader) and #306 (Telegram Desktop) are in 0.2.6. Not tested: a trading account, a Telegram login.
