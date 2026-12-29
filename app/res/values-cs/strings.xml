@@ -154,6 +154,7 @@
     <string name="no_shortcuts">Tato plocha telefonu nepodporuje zkratky.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">Velikost ukazatele: %1$d %%</string>
     <string name="mouse_dock">Tlačítka myši</string>
     <string name="mouse_dock_off">Klepnutí: levé tlačítko. Dva prsty: pravé tlačítko. Podržení: přetažení.</string>
     <string name="mouse_left">Levé</string>

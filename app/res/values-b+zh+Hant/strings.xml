@@ -134,6 +134,7 @@
     <string name="bar_desktop">前往桌面</string>
     <string name="no_window">請先開啟程式。</string>
     <string name="no_shortcuts">這個主畫面不支援捷徑。</string>
+    <string name="pointer_size">指標大小：%1$d%%</string>
     <string name="mouse_dock">滑鼠按鍵</string>
     <string name="mouse_dock_off">輕觸：左鍵。雙指：右鍵。長按：拖曳。</string>
     <string name="mouse_left">左鍵</string>

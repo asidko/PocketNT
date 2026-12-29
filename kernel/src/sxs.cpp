@@ -219,7 +219,8 @@ void read_manifest(const std::string& xml, const std::u16string& directory, Asse
         } else if (name == "file") {
             const std::u16string dll = widen(value("name"));
             if (dll.empty()) continue;
-            out.dlls.push_back({dll, directory});
+            // With loadFrom it is not beside the program. Installers name Windows' own DLLs that way, which are found without this.
+            if (value("loadFrom").empty()) out.dlls.push_back({dll, directory});
             file = alone ? std::u16string() : dll;
         } else if (name == "comClass" && !file.empty()) {
             ComClass k{};

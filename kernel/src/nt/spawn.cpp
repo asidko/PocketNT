@@ -2,6 +2,7 @@
 #include <poll.h>
 #include <signal.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include <fcntl.h>
@@ -169,6 +170,10 @@ static NTSTATUS start_child(const BootSpec& spec, std::vector<int> fds, const st
     proc->params = ready.params;
     proc->main_tid = ready.tid;
     proc->image_path = image_nt;
+    if (struct stat sb; fstat(sec.fd, &sb) == 0) {
+        proc->image_dev = static_cast<u64>(sb.st_dev);
+        proc->image_ino = static_cast<u64>(sb.st_ino);
+    }
     proc->command_line = spec.cmdline;
     proc->ctl = ctl;
     proc->image = image_information(sec.img);
@@ -317,6 +322,9 @@ NTSYS(NtCreateUserProcess) {
     }
     while (!image_nt.empty() && image_nt.back() == 0) image_nt.pop_back();
     if (image_nt.empty()) return st::INVALID_PARAMETER;
+    // A 32-bit program that starts our shell, as for a package, means the copy in SysWOW64. That is for ARM64, too, and would take the DLLs
+    // beside it, which are for x86.
+    if (upcase(image_nt) == u"\\??\\C:\\WINDOWS\\SYSWOW64\\PNTSHELL.EXE") image_nt = u"\\??\\C:\\Windows\\System32\\pntshell.exe";
 
     // The image must be one we can run.
     NTSTATUS s;

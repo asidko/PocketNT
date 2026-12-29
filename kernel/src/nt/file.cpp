@@ -167,6 +167,7 @@ NTSTATUS errno_status(int e) {
         case EPERM: return st::ACCESS_DENIED;
         case EISDIR: return st::FILE_IS_A_DIRECTORY;
         case ENOTEMPTY: return st::DIRECTORY_NOT_EMPTY;
+        case EXDEV: return st::NOT_SAME_DEVICE;  // to another drive: programs copy it then
         case ENOSPC: return 0xC000007F;  // STATUS_DISK_FULL
         case EPIPE: return st::PIPE_BROKEN;
     }
@@ -247,6 +248,12 @@ static NTSTATUS open_file(Call& c, u64 handle_out, u32 access, u64 attrs, u64 io
         // The network's file system, which the Workstation service sets up. Programs ask that service for the names of the
         // computer and its domain; shares of other computers there are none.
         else if (d == u"LANMANREDIRECTOR") f = make_fd_file(-1, false, Device::Redirector);
+        // The manager of file system filters, of which there are none. Scripts list them to find out whether they are run by an
+        // administrator, since nobody else may.
+        else if (d == u"FLTMGR") {
+            if (effective_token()->limited) return st::ACCESS_DENIED;
+            f = make_fd_file(-1, false, Device::Filters);
+        }
         else if (d == u"MOUNTPOINTMANAGER") f = make_fd_file(-1, false, Device::Mount);
         else if (d == u"PNTSOUND") sound_open(*(f = make_fd_file(-1, false, Device::Sound)));
         else if (d == u"PNTANDROID") f = make_fd_file(-1, false, Device::Android);
@@ -1246,6 +1253,7 @@ NTSYS(NtDeviceIoControlFile) {
         complete_io(c, c.arg(1), c.arg(4), s, info);
         return s;
     }
+    if (f->dev == Device::Filters) return st::NO_MORE_ENTRIES;
     if (f->dev == Device::Mount) {
         u64 info = 0;
         s = mount_ioctl(c.arg32(5), c.arg(6), c.arg32(7), c.arg(8), c.arg32(9), info);
@@ -1650,6 +1658,10 @@ static NTSTATUS map_view(Call& c, u64 sh, u64 ph, u64 base_ptr, u64 zero_bits, u
     if (!sec) return s;
     u64 base = base_ptr ? *gp<u64>(base_ptr) : 0;
     if (sec->image) {
+        // The translator of 32-bit programs keeps the address of a page of its own in 32 bits. Above 4 GB they were also those of a page
+        // that the program can have, and its code there was run as ARM64 code, untranslated. The end is out of the program's way.
+        if (g_wow && !base && !zero_bits && sec->nt_path.find(u"\\xtajit") != std::u16string::npos)
+            zero_bits = 0xFFFFFFFF, sec->last = true;
         s = map_image(sec, base, zero_bits);
         if (!nt_success(s)) return s;
         *gp<u64>(base_ptr) = base;

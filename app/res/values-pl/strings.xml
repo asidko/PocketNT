@@ -154,6 +154,7 @@
     <string name="no_shortcuts">Ten ekran główny nie obsługuje skrótów.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">Rozmiar wskaźnika: %1$d%%</string>
     <string name="mouse_dock">Przyciski myszy</string>
     <string name="mouse_dock_off">Dotknięcie: lewy przycisk. Dwa palce: prawy przycisk. Przytrzymanie: przeciąganie.</string>
     <string name="mouse_left">Lewy</string>

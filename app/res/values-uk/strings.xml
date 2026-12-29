@@ -154,6 +154,7 @@
     <string name="no_shortcuts">Цей головний екран не підтримує ярлики.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">Розмір вказівника: %1$d %%</string>
     <string name="mouse_dock">Кнопки миші</string>
     <string name="mouse_dock_off">Дотик: ліва кнопка. Два пальці: права кнопка. Утримання: перетягування.</string>
     <string name="mouse_left">Ліва</string>

@@ -841,13 +841,30 @@ NTSYS(NtGdiDdDDIPresent) {
     if (!w) return st::INVALID_PARAMETER;
     if (!(flags & 0x40)) to = Rect{0, 0, w->client().width(), w->client().height()};  // DstRectValid
     if (!(flags & 0x80)) from = Rect{0, 0, static_cast<i32>(a.width), static_cast<i32>(a.height)};  // SrcRectValid
+    // The token of a swap chain that flips: the colour beside the frame {r, g, b, a}@0x1E4, which is there only where the frame
+    // is not stretched to the window, the part of the texture that is the frame@0x444, and how large to show it@0x454.
+    Rect beside{};
+    if (!(flags & 0xC1) && !whole && *gp<u32>(p + 0x168) == 2) {
+        const Rect part = intersect(*gp<Rect>(p + 0x444), from);
+        const i32 cx = *gp<i32>(p + 0x454), cy = *gp<i32>(p + 0x458);
+        if (!part.empty()) from = part;
+        if (*gp<float>(p + 0x1F0) > 0 && cx > 0 && cy > 0) beside = to, to = Rect{0, 0, cx, cy};
+    }
     auto b = std::make_shared<Bitmap>();
     b->width = static_cast<i32>(a.width);
     b->height = static_cast<i32>(a.height);
     b->dib_bits = other_bits ? reinterpret_cast<u64>(made.data()) : src->memory;
     b->dib_stride = other_bits ? static_cast<i32>(a.width * 4) : a.pitch;
     u64 h = window_dc(w, false);
-    if (auto d = dc_get(h)) put_frame(*d, to, *b, from, rgba);
+    if (auto d = dc_get(h)) {
+        put_frame(*d, to, *b, from, rgba);
+        if (beside.right > to.right || beside.bottom > to.bottom) {
+            u32 color = 0xFF;
+            for (u32 i = 0; i < 3; ++i) color = color << 8 | static_cast<u32>(std::clamp(gp<float>(p + 0x1E4)[i], 0.0f, 1.0f) * 255 + 0.5f);
+            fill(*d, {to.right, 0, beside.right, beside.bottom}, color);
+            fill(*d, {0, to.bottom, std::min(to.right, beside.right), beside.bottom}, color);
+        }
+    }
     release_dc(h);
     if (!(flags & 1)) frame_done(p, nullptr);  // a window's swap chain names its semaphore
     return st::SUCCESS;

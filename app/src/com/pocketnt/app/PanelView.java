@@ -213,6 +213,14 @@ final class PanelView extends View {
         return scale;
     }
 
+    private int pointerSize = 100;
+
+    /** How large the pointer is drawn, in percent. */
+    void setPointerSize(int percent) {
+        pointerSize = percent;
+        invalidate();
+    }
+
     /** The pointer Windows has, drawn where it is on the desktop; our own, since a phone shows none. */
     private void drawCursor(Canvas canvas) {
         Bitmap b = shown;
@@ -222,7 +230,7 @@ final class PanelView extends View {
         float y = dst.top + cursorY * dst.height() / b.getHeight();
         if (x < -dp(24) || y < -dp(24) || x > getWidth() + dp(24) || y > getHeight() + dp(24)) return;
         float z = Math.min(1f, Math.max(0f, (zoom - 1f) / 2f));
-        float size = dp(26 + 6 * z);  // as large as Android's own for a mouse
+        float size = dp(26 + 6 * z) * pointerSize / 100;  // as large as Android's own for a mouse, unless the user wants another
         boolean pressed = virtualButtons != 0 || SystemClock.uptimeMillis() < clickPulseUntil;
         cursorArt.draw(canvas, cursorShape, x, y, size, pressed ? 0.9f : 1f);
     }

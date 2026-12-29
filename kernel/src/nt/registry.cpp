@@ -7,6 +7,7 @@
 #include "../syscall.hpp"
 #include "../vm.hpp"
 #include "accounts.hpp"
+#include "token.hpp"
 
 namespace pn {
 
@@ -244,6 +245,9 @@ NTSTATUS open_key(Call& c, u64 handle_out, u32 access, u64 oa, u32 options) {
     s = reg_open(path, open_link, n);
     PN_TRACE("    key %s -> %08x", narrow(path).c_str(), s);
     if (!nt_success(s)) return s;
+    // The accounts of services: others than administrators cannot look into them, by which scripts tell the two apart.
+    if (std::u16string up = upcase(path); up.starts_with(u"\\REGISTRY\\USER\\S-1-5-19") || up.starts_with(u"\\REGISTRY\\USER\\S-1-5-20"))
+        if (effective_token()->limited) return st::ACCESS_DENIED;
     *gp<u64>(handle_out) = open_handle(n, access, attributes_of(oa));
     (void)c;
     return st::SUCCESS;

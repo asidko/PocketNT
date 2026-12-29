@@ -154,6 +154,7 @@
     <string name="no_shortcuts">এই হোম স্ক্রিনে শর্টকাট যোগ করা যায় না।</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">পয়েন্টারের আকার: %1$d%%</string>
     <string name="mouse_dock">মাউসের বোতাম</string>
     <string name="mouse_dock_off">ট্যাপ: বাঁ বোতাম। দুই আঙুল: ডান বোতাম। চেপে ধরে রাখা: টেনে আনা।</string>
     <string name="mouse_left">বাঁ</string>

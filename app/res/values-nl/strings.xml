@@ -154,6 +154,7 @@
     <string name="no_shortcuts">Dit startscherm ondersteunt geen snelkoppelingen.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">Grootte van aanwijzer: %1$d%%</string>
     <string name="mouse_dock">Muisknoppen</string>
     <string name="mouse_dock_off">Tikken: linkerknop. Twee vingers: rechterknop. Lang drukken: slepen.</string>
     <string name="mouse_left">Links</string>

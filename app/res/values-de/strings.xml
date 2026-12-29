@@ -154,6 +154,7 @@
     <string name="no_shortcuts">Dieser Startbildschirm unterstützt keine Verknüpfungen.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">Zeigergröße: %1$d %%</string>
     <string name="mouse_dock">Maustasten</string>
     <string name="mouse_dock_off">Tippen: linke Taste. Zwei Finger: rechte Taste. Lange drücken: ziehen.</string>
     <string name="mouse_left">Links</string>

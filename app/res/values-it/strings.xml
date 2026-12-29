@@ -154,6 +154,7 @@
     <string name="no_shortcuts">Questa schermata Home non accetta scorciatoie.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">Dimensioni puntatore: %1$d%%</string>
     <string name="mouse_dock">Pulsanti del mouse</string>
     <string name="mouse_dock_off">Tocco: pulsante sinistro. Due dita: pulsante destro. Pressione lunga: trascina.</string>
     <string name="mouse_left">Sinistro</string>

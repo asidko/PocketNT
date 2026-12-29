@@ -134,6 +134,7 @@
     <string name="bar_desktop">Ke desktop</string>
     <string name="no_window">Buka program terlebih dahulu.</string>
     <string name="no_shortcuts">Layar utama ini tidak mendukung pintasan.</string>
+    <string name="pointer_size">Ukuran penunjuk: %1$d%%</string>
     <string name="mouse_dock">Tombol mouse</string>
     <string name="mouse_dock_off">Ketuk: tombol kiri. Dua jari: tombol kanan. Tekan lama: tarik.</string>
     <string name="mouse_left">Kiri</string>

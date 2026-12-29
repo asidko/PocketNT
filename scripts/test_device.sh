@@ -71,6 +71,7 @@ if command -v zig >/dev/null; then
     guest layouts -luser32
     guest pictures -luser32 -lgdi32
     guest pressed -luser32
+    guest dragged -luser32
     guest layered -lgdi32 -luser32
     guest messages -luser32
     guest threads -lgdi32 -luser32
@@ -79,12 +80,14 @@ if command -v zig >/dev/null; then
     guest assemblies
     guest regfree -lole32 -loleaut32 -luuid tests/guest/src/regfree.rc
     guest hotkeys -luser32
+    guest idle -luser32
     guest clip -luser32
     guest icons -luser32 -lgdi32
     guest maximize -luser32
     guest mirrored -luser32 -lgdi32
     guest links -luser32
     guest terminal -Wl,--subsystem,windows
+    guest openmsi -lshell32
     guest closing -luser32
     guest framecaption -luser32 -lgdi32
     guest look -lgdi32 -luser32
@@ -92,13 +95,17 @@ if command -v zig >/dev/null; then
     guest winhooks -luser32
     guest focus -luser32
     guest ownclass -luser32
+    guest tray -lshell32 -luser32
     guest apphive -ladvapi32
     guest pipenames
     guest pipewhole
+    guest codedata
     guest dibs -luser32 -lgdi32
     guest gpu -ld3d11 -ld3dcompiler_47 -ldxguid
     guest profile -luserenv -ladvapi32
     guest answers -lws2_32 -luser32 -lgdi32 -lpdh -lntdll
+    guest servicedeps -ladvapi32 -lntdll
+    guest serviceclamp -ladvapi32
     guest clients -lole32 -luser32 -luuid
     guest direct3d -ld3d12 -ld3d9 -ldxgi -ld3dcompiler_47 -luser32 -lgdi32
     guest vk_smoke
@@ -112,8 +119,10 @@ if command -v zig >/dev/null; then
     guest video -ld3d11 -ld3dcompiler_47 -ldxguid -luuid
     guest textscale -luser32 -lgdi32
     guest placement -luser32
+    guest taskbar -luser32
     guest awake -lpowrprof
     guest fibers
+    guest addresses
     guest connections -lws2_32 -lmswsock -liphlpapi -lsetupapi -lcfgmgr32
     guest opening -lshlwapi -luser32 -ladvapi32
     guest resources
@@ -123,6 +132,14 @@ if command -v zig >/dev/null; then
     guest volume
     guest usage
     guest limited -ladvapi32
+    guest poweroff -lntdll  # ends the tests that start the desktop
+    guest owners -ladvapi32
+    guest contexts -luser32
+    guest packet -luser32
+    guest scrolling -luser32
+    guest repaint -luser32
+    guest counters -lpdh -luser32
+    guest scaling -ld3d11 -ldxgi -ldxguid -luser32 -lgdi32
     guest disc
     guest scrolldc -lgdi32 -luser32
     guest rawinput -luser32

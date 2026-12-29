@@ -154,6 +154,7 @@
     <string name="no_shortcuts">Cet écran d\'accueil n\'accepte pas les raccourcis.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">Taille du pointeur : %1$d %%</string>
     <string name="mouse_dock">Boutons de la souris</string>
     <string name="mouse_dock_off">Toucher : bouton gauche. Deux doigts : bouton droit. Appui long : glisser.</string>
     <string name="mouse_left">Gauche</string>

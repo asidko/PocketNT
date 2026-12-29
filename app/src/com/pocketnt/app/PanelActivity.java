@@ -469,6 +469,7 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         frame.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);  // the bar is at the left edge in every language
         frame.setBackgroundColor(Color.BLACK);
         panel = new PanelView(this);
+        panel.setPointerSize(pointerSize());
         panel.setSmoothWhenZoomed(savedSmoothZoom());
         panel.setZoomable(savedZoom());
         frame.addView(panel, new FrameLayout.LayoutParams(-1, -1));
@@ -881,6 +882,10 @@ abstract class PanelActivity extends Activity implements Link.Listener {
         mouseDock.setVisibility(panel.mouseMode() && wantsDock() && !keyboardShown && bar.getVisibility() != View.VISIBLE ? View.VISIBLE : View.GONE);
         if (dockButton == null) return;
         dockButton.setVisibility(panel.mouseMode() ? View.VISIBLE : View.GONE);
+        if (pointerButton != null) {
+            pointerButton.setVisibility(panel.mouseMode() ? View.VISIBLE : View.GONE);
+            pointerButton.setText(getString(R.string.pointer_size, pointerSize()));
+        }
         dockButton.setText(wantsDock() ? "\u2713 " + getString(R.string.mouse_dock) : getString(R.string.mouse_dock));
     }
 
@@ -910,7 +915,20 @@ abstract class PanelActivity extends Activity implements Link.Listener {
             refreshMouseDock();
             if (!on) Toast.makeText(this, R.string.mouse_dock_off, Toast.LENGTH_LONG).show();
         });
+        // The pointer's size, one after the other.
+        pointerButton = barButton(R.string.pointer_size, R.drawable.ic_menu_mouse, () -> {
+            int now = pointerSize(), next = now == 100 ? 75 : now == 75 ? 50 : now == 50 ? 150 : 100;
+            getSharedPreferences("app", MODE_PRIVATE).edit().putInt("pointer size", next).apply();
+            if (panel != null) panel.setPointerSize(next);
+            refreshMouseDock();
+        });
         refreshMouseDock();
+    }
+
+    private TextView pointerButton;
+
+    private int pointerSize() {
+        return getSharedPreferences("app", MODE_PRIVATE).getInt("pointer size", 100);
     }
 
     // ---- What the session tells us (on the link's thread) ----

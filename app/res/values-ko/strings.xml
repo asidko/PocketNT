@@ -134,6 +134,7 @@
     <string name="bar_desktop">바탕 화면으로</string>
     <string name="no_window">먼저 프로그램을 여세요.</string>
     <string name="no_shortcuts">이 홈 화면에는 바로가기를 추가할 수 없습니다.</string>
+    <string name="pointer_size">포인터 크기: %1$d%%</string>
     <string name="mouse_dock">마우스 버튼</string>
     <string name="mouse_dock_off">탭: 왼쪽 버튼. 두 손가락: 오른쪽 버튼. 길게 누르기: 드래그.</string>
     <string name="mouse_left">왼쪽</string>

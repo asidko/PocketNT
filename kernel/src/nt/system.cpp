@@ -5,6 +5,7 @@
 
 #include <mutex>
 #include <unordered_map>
+#include <unordered_set>
 
 #include "../timezone.hpp"
 #include "../boot.hpp"
@@ -694,9 +695,19 @@ void ensure_namespace() {
                               u"\\Sessions\\1\\BaseNamedObjects", u"\\Sessions\\1\\Windows", u"\\Device",
                               u"\\GLOBAL??", u"\\??", u"\\RPC Control", u"\\Windows", u"\\KernelObjects", u"\\Callback",
                               u"\\Sessions\\BNOLINKS", u"\\KnownDlls", u"\\KnownDlls32",
-                              u"\\Security", u"\\DriverStore", u"\\DriverStore\\Nodes"})
+                              u"\\Security", u"\\Driver", u"\\FileSystem", u"\\DriverStore", u"\\DriverStore\\Nodes"})
         directory(d);
     std::shared_ptr<Object> ex;
+    // The service manager inspects \Driver and \FileSystem when starting services that depend on
+    // kernel drivers whose work PocketNT performs in-kernel.
+    for (const char16_t* drv : {u"NSI", u"AFD", u"TDX", u"Tcpip", u"NDIS", u"NetBT", u"NetBIOS", u"BFE",
+                                u"Mup", u"rdbss", u"mrxsmb", u"mrxsmb20", u"bowser", u"nsiproxy", u"Npfs",
+                                u"KSecDD", u"CNG", u"HTTP"}) {
+        Namespace::get().insert(std::u16string(u"\\Driver\\") + drv, std::make_shared<Generic>(ObjType::Driver), ex);
+    }
+    for (const char16_t* fs : {u"Mup", u"rdbss", u"mrxsmb", u"mrxsmb20", u"Npfs"}) {
+        Namespace::get().insert(std::u16string(u"\\FileSystem\\") + fs, std::make_shared<Generic>(ObjType::Driver), ex);
+    }
     // Session zero's default directory is also the global directory.
     const std::u16string global = u"\\BaseNamedObjects", user = u"\\Sessions\\1\\BaseNamedObjects";
     auto link = [&](const std::u16string& from, const std::u16string& to) {
@@ -1179,7 +1190,14 @@ NTSYS(NtInitializeRegistry) { return st::SUCCESS; }
 NTSYS(NtSetUuidSeed) { return st::SUCCESS; }
 NTSYS(NtLoadDriver) {
     std::u16string name = read_ustr(c.arg(0));
-    if (upcase(name).ends_with(u"\\MRXSMB")) return st::SUCCESS;  // the kernel has what there is of it (nt/file.cpp)
+    std::u16string up = upcase(name);
+    const size_t slash = up.rfind(u'\\');
+    const std::u16string drv = slash == std::u16string::npos ? up : up.substr(slash + 1);
+    static const std::unordered_set<std::u16string> built_in = {
+        u"NSI", u"AFD", u"TDX", u"TCPIP", u"NDIS", u"NETBT", u"NETBIOS", u"BFE",
+        u"MUP", u"RDBSS", u"MRXSMB", u"MRXSMB20", u"BOWSER", u"NSIPROXY", u"NPFS",
+        u"KSECDD", u"CNG", u"HTTP"};
+    if (built_in.count(drv)) return st::SUCCESS;
     PN_INFO("[system] no driver %s", narrow(name).c_str());
     return st::OBJECT_NAME_NOT_FOUND;
 }

@@ -154,6 +154,7 @@
     <string name="no_shortcuts">Hindi tumatanggap ng mga shortcut ang home screen na ito.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">Laki ng pointer: %1$d%%</string>
     <string name="mouse_dock">Mga button ng mouse</string>
     <string name="mouse_dock_off">Tap: kaliwang button. Dalawang daliri: kanang button. Pindutin nang matagal: i-drag.</string>
     <string name="mouse_left">Kaliwa</string>

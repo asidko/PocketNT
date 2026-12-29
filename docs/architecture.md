@@ -149,7 +149,8 @@ into the process of an x64 program. System DLLs run in their x64 view, whose cod
 - the drivers for graphics and sound are also built for x64 (`pntd3d64.dll`, `pntaudio64.dll`), and so is `pntsxs64.dll`.
 
 **32-bit programs.** They run with Microsoft's `wow64.dll`, `wow64win.dll` and `xtajit.dll`, over the 32-bit DLLs in `SysWOW64`. A process
-has both: the 32-bit side below 4 GB, the 64-bit one above. `wow64.dll` turns most system calls into those of 64 bits; what it passes on as it is, the
+has both: the 32-bit side below 4 GB, the 64-bit one above, but for `xtajit.dll` at the end of the 4 GB.
+`wow64.dll` turns most system calls into those of 64 bits; what it passes on as it is, the
 kernel reads and writes in the 32-bit layout (`g_wow`): the parameters of window messages and hooks, requests to devices
 such as sockets, attributes and headers of messages between ports. The drivers for graphics and sound are also built
 for x86 (`pntd3d32.dll`, `pntaudio32.dll`), as is `pntsxs32.dll`.

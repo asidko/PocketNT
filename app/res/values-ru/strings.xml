@@ -154,6 +154,7 @@
     <string name="no_shortcuts">Этот главный экран не поддерживает ярлыки.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">Размер указателя: %1$d %%</string>
     <string name="mouse_dock">Кнопки мыши</string>
     <string name="mouse_dock_off">Касание: левая кнопка. Два пальца: правая кнопка. Удержание: перетаскивание.</string>
     <string name="mouse_left">Левая</string>

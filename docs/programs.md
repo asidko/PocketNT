@@ -5,7 +5,7 @@ a Pixel 10 Pro ([scripts/test_apps.sh](../scripts/test_apps.sh)): one with windo
 fault, one for the console has to do some work of its kind and print the right thing. That is a beginning, and no promise that
 everything in a program works. [Tell us](https://github.com/everettjf/PocketNT/issues/new/choose) of what you tried, whether it works or not.
 
-Last tested with PocketNT 0.2.6 and Windows 11 26H2. The website has [the same list to search](https://pocketnt.com/software), made from the tables below.
+Last tested in full with PocketNT 0.2.6 and Windows 11 26H2; newer entries say since when. The website has [the same list to search](https://pocketnt.com/software), made from the tables below.
 
 ## With one tap
 
@@ -99,6 +99,10 @@ version where there is one: it starts faster and needs less memory.
 | [Discord](https://discord.com/) 1.0.9275 | its installer | installs and shows its sign-in, since 0.2.10. We did not sign in. The ARM64 one is the better choice |
 | [LINE](https://line.me/) 26.7 | its installer | installs, and shows its sign-in with the QR code, since 0.2.7. We did not sign in, so what comes after is **not tried** |
 | [Visual C++ libraries](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist) | Microsoft's `vc_redist.x64.exe` | installs |
+| [Laragon](https://laragon.org/) 8.11.0 | the portable zip | its window and menu, since 0.2.11. Apache with PHP starts and shows its page in Edge. MySQL was **not tried** |
+| [MetaTrader 5](https://www.metatrader5.com/) | its installer | installs; charts and lists, with scroll bars since 0.2.11. We did not sign in, so trading is **not tried** |
+| [PotPlayer](https://potplayer.daum.net/) | the 64-bit installer | plays video in the right colours, since 0.2.11 |
+| [ShareX](https://getsharex.com/) 22.5.0 | the portable x64 zip | captures a region of the screen, since 0.2.11 |
 | [WinRust](https://github.com/HuhDept/WinRust) 0.9.0 | its installer | a desktop of its own: taskbar, Start and file manager work. Its file search **does not get installed**: it needs the Task Scheduler |
 
 ## For x86 (32-bit)
@@ -130,7 +134,6 @@ We have not tried these ourselves: people who use PocketNT told us of them, on G
 | [PPSSPP](https://www.ppsspp.org/) | ARM64 | plays with Direct3D 11 at several times the speed of the console, on an Adreno 610 ([#91](https://github.com/everettjf/PocketNT/issues/91)). Vulkan and OpenGL **do not work** |
 | [CPU-Z](https://www.cpuid.com/softwares/cpu-z.html) | ARM64 | opens and runs its benchmark, **but opens slowly** ([#49](https://github.com/everettjf/PocketNT/issues/49)) |
 | [Telegram Desktop](https://desktop.telegram.org/) | ARM64, x64, x86 | installs and starts, up to the login, by the author of the fix ([#306](https://github.com/everettjf/PocketNT/pull/306)) |
-| [MetaTrader 5](https://www.metatrader5.com/) | x64 | installs and opens; trading was **not tried**, by the author of the fix ([#290](https://github.com/everettjf/PocketNT/pull/290)) |
 | [AB Download Manager](https://abdownloadmanager.com/) | not said | downloads files |
 
 More programs and games are next. [Tell us](https://github.com/everettjf/PocketNT/issues/new/choose) of those you tried.

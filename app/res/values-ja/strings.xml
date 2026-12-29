@@ -134,6 +134,7 @@
     <string name="bar_desktop">デスクトップへ</string>
     <string name="no_window">先にプログラムを開いてください。</string>
     <string name="no_shortcuts">このホーム画面にはショートカットを追加できません。</string>
+    <string name="pointer_size">ポインターのサイズ: %1$d%%</string>
     <string name="mouse_dock">マウスボタン</string>
     <string name="mouse_dock_off">タップ: 左ボタン。2 本指: 右ボタン。長押し: ドラッグ。</string>
     <string name="mouse_left">左</string>

@@ -17,6 +17,7 @@ hidden: 0, set with a length c0000004, without 0, then 1
 region: 0, 100000 reserved, 3000 committed
 extra bytes: 11111111, 33333333, 22222222
 past the end: 1413
+64-bit longs: wnd 0/1413, cls 0/1413, ptr 123456789abcdef0
 graphics mode: 1, then 2
 counters: 0
 % Processor Time: a value
@@ -38,6 +39,10 @@ programs for 14c: run
 programs for 8664: run
 programs for aa64: run
 no memory there: c0000005 c0000005 c0000005, then 0
+started: 1, runs its file: 0, by id 0, another with the same content: c0000001
+rights: to read only c0000022, limited c0000022; length c0000004, no file c0000008, a process c0000024
+renamed: 1, runs it 0, what has its name now c0000001; this process: c0000001
+ended: c0000001
     ImagePath    REG_EXPAND_SZ    %SystemRoot%\System32\svchost.exe -k LocalService -p
     SvcHostSplitThresholdInKB    REG_DWORD    0x4000000
 The Background Tasks Infrastructure Service service was started successfully.

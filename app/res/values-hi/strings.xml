@@ -154,6 +154,7 @@
     <string name="no_shortcuts">इस होम स्क्रीन पर शॉर्टकट नहीं जोड़े जा सकते.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">पॉइंटर का आकार: %1$d%%</string>
     <string name="mouse_dock">माउस बटन</string>
     <string name="mouse_dock_off">टैप: बायां बटन. दो उंगलियां: दायां बटन. दबाकर रखें: खींचें.</string>
     <string name="mouse_left">बायां</string>

@@ -154,6 +154,7 @@
     <string name="no_shortcuts">Skrin utama ini tidak menerima pintasan.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">Saiz penuding: %1$d%%</string>
     <string name="mouse_dock">Butang tetikus</string>
     <string name="mouse_dock_off">Ketik: butang kiri. Dua jari: butang kanan. Tekan lama: seret.</string>
     <string name="mouse_left">Kiri</string>

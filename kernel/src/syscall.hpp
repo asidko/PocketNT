@@ -74,7 +74,8 @@ NTSTATUS object_path(u64 attrs, std::u16string& out);
 NTSTATUS new_object_path(u64 attrs, std::u16string& out);
 void ensure_namespace();  // the kernel's own directories and objects (nt/system.cpp)
 // Looks at objects as NtWaitForMultipleObjects does, without waiting: st::TIMEOUT when not signaled.
-NTSTATUS poll_objects(Call& c, const u64* handles, u32 n, bool all, bool alertable);
+bool resolve_wait_objects(const u64* handles, u32 n, std::vector<std::shared_ptr<Object>>& out);
+NTSTATUS poll_objects(Call& c, const std::vector<std::shared_ptr<Object>>& objs, bool all, bool alertable);
 // Creates the CSR shared section and API port in the object namespace.
 void csr_init();
 

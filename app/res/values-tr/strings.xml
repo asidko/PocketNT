@@ -154,6 +154,7 @@
     <string name="no_shortcuts">Bu ana ekran kısayol desteklemiyor.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">İşaretçi boyutu: %%%1$d</string>
     <string name="mouse_dock">Fare düğmeleri</string>
     <string name="mouse_dock_off">Dokun: sol düğme. İki parmak: sağ düğme. Uzun bas: sürükle.</string>
     <string name="mouse_left">Sol</string>

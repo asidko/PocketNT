@@ -8,6 +8,7 @@ message to oneself: heard 0, then 1
 interrupted by a call: not offered
 a crowded directory: 0 wrong
 closed while reading: 0 not ended, 0 written to later
+version.dll: found
 knows 8e0f7a12, type 1
 knows 1f676c76, type 1
 Windows 10.0, at least 10: 1
@@ -20,6 +21,7 @@ message to oneself: heard 0, then 1
 interrupted by a call: not offered
 a crowded directory: 0 wrong
 closed while reading: 0 not ended, 0 written to later
+version.dll: found
 knows 8e0f7a12, type 1
 knows 1f676c76, type 1
 [exit 0]

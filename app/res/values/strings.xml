@@ -157,6 +157,7 @@
     <string name="no_shortcuts">This home screen takes no shortcuts.</string>
 
     <!-- The mouse dock -->
+    <string name="pointer_size">Pointer size: %1$d%%</string>
     <string name="mouse_dock">Mouse buttons</string>
     <string name="mouse_dock_off">Tap: left button. Two fingers: right button. Press long: drag.</string>
     <string name="mouse_left">Left</string>

@@ -219,8 +219,8 @@ void show_glass(Window* w, const Rect& r0) {
 }
 
 // A window without a bitmap of its own (WS_EX_NOREDIRECTIONBITMAP) shows what is behind it where its
-// children have drawn nothing: the desktop's icons are such a layer.
-bool see_through(Window* w) { return (w->exstyle() & 0x200000) && !w->overlays; }
+// children have drawn nothing: the desktop's icons are such a layer. A frame with a caption is DWM's, and never like that.
+bool see_through(Window* w) { return (w->exstyle() & 0x200000) && !w->overlays && (w->style() & WS_CAPTION) != WS_CAPTION; }
 
 // The same where a tree of visuals is all there is to see: docks, tips and the like have round corners and glass. One with a
 // caption would have a backdrop by DWM (Mica) under its visuals, and has its surface instead.

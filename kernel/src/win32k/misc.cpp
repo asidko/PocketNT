@@ -379,6 +379,19 @@ NTSYS(NtUserGetProp2) {
     return it == w->props.end() ? 0 : it->second;
 }
 
+// NtUserBuildPropList(hwnd, count, {data, atom}[], ULONG* there): EnumProps
+NTSYS(NtUserBuildPropList) {
+    Window* w = window(c.arg(0));
+    if (!w) return st::INVALID_HANDLE;
+    const u32 there = static_cast<u32>(w->props.size());
+    if (c.arg(3)) *gp<u32>(c.arg(3)) = there;
+    if (c.arg32(1) < there) return st::BUFFER_TOO_SMALL;
+    struct Item { u64 data; u16 atom, pad[3]; };
+    Item* to = gp<Item>(c.arg(2));
+    for (const auto& [atom, data] : w->props) *to++ = {data, atom, {}};
+    return st::SUCCESS;
+}
+
 // NtUserRemoveProp(hwnd, atom) -> the data
 NTSYS(NtUserRemoveProp) {
     Window* w = window(c.arg(0));

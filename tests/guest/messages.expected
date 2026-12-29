@@ -19,6 +19,8 @@ told again
 the last message
 destroyed by itself: 1
 its parent: 1
+msgwait: apc 192/42, object 0
+msgwait: new 0, still 0, seen 258, there 1
 told 0: Environment
 told 1: Policy
 told 2: Environment

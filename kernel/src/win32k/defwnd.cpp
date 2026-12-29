@@ -200,6 +200,7 @@ u64 def_window_proc(Call& c, Window* w, u32 msg, u64 wp, u64 lp, bool ansi) {
         return 0;
     }
     case 0x85:  // WM_NCPAINT
+        w->frame_ours = true;
         draw_frame(w);
         return 0;
     case 0x86:  // WM_NCACTIVATE
@@ -278,10 +279,7 @@ u64 def_window_proc(Call& c, Window* w, u32 msg, u64 wp, u64 lp, bool ansi) {
         erase_now(c, w);
         w->set_update(Rect{});
         w->erase = false;
-        if (w->ncpaint) {
-            w->ncpaint = false;
-            draw_frame(w);
-        }
+        if (w->ncpaint) paint_frame(c, w);
         return 0;
     case 0x10:  // WM_CLOSE
         destroy_window(c, w);
@@ -328,10 +326,10 @@ u64 def_window_proc(Call& c, Window* w, u32 msg, u64 wp, u64 lp, bool ansi) {
         u32 low = static_cast<u32>(wp & 0xF);
         if (!enabled(w) || call_hooks(c, WH_CBT, HCBT_SYSCOMMAND, wp, lp) || w->dead) return 0;
         switch (wp & 0xFFF0) {
-        case 0xF000: move_size_loop(c, w, low ? low + 9 : 0, low == 0, lp); break;       // SC_SIZE
+        case 0xF000: move_size_loop(c, w, low ? low + 9 : 0, low == 0); break;           // SC_SIZE
         case 0xF010:                                                                      // SC_MOVE
             if (w->style() & WS_MINIMIZE) send_message(c, w, 0x112, 0xF120, lp);          // a tap restores
-            else move_size_loop(c, w, 2, low == 0, lp);
+            else move_size_loop(c, w, 2, low == 0);
             break;
         case 0xF020: if (!(w->style() & WS_MINIMIZE)) show_window(c, w, 6); break;        // SC_MINIMIZE
         case 0xF030:                                                                      // SC_MAXIMIZE
