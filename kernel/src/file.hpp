@@ -74,9 +74,8 @@ struct File : Object {
 
     // Directory enumeration state.
     bool listed = false;
-    std::vector<std::string> entries;
+    std::vector<std::string> entries;  // those that fit the mask of the call that listed them
     size_t next_entry = 0;
-    std::u16string mask;
 
     bool synchronous() const { return options & (FILE_SYNCHRONOUS_IO_ALERT | FILE_SYNCHRONOUS_IO_NONALERT); }
 };

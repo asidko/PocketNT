@@ -1080,13 +1080,14 @@ NTSYS(NtQueryVolumeInformationFile) {
 
 // ---- directories --------------------------------------------------------------------------
 
-// Whether a name fits a mask. Besides * and ? there are three signs that FindFirstFile makes of the DOS forms:
+// Whether a name fits a folded mask. Besides * and ? there are three signs that FindFirstFile makes of the DOS forms:
 //   <  any characters, but not the last period of the name ("*." asks for names without an extension)
 //   >  one character, or none at a period and at the end of the name
 //   "  a period, or nothing at the end of the name ("cmd.exe.*" finds cmd.exe)
-static bool mask_match(const std::u16string& mask, const std::u16string& name) {
-    if (mask.empty() || mask == u"*" || mask == u"*.*") return true;
-    const std::u16string m = fold(mask), n = fold(name);
+static bool mask_match(const std::u16string& m, const std::string& name) {
+    if (m.empty() || m == u"*" || m == u"*.*") return true;
+    const std::u16string n = fold(widen(name));
+    if (m.find_first_of(u"*?<>\"") == std::u16string::npos) return m == n;
     const size_t last_period = n.rfind(u'.');
     std::vector<bool> at(m.size() + 1), next;  // the places in the mask that the name so far can have led to
     at[0] = true;
@@ -1169,13 +1170,18 @@ static NTSTATUS query_directory(Call& c, u64 h, u64 iosb, u64 buf, u32 len, u32 
     std::lock_guard lk(f->mu);
     bool first = !f->listed;
     if (!f->listed || restart) {
+        const std::u16string mask = mask_ptr ? read_ustr(mask_ptr) : u"";
         f->entries.clear();
+        // Most searches are for one name, and to sort the thousands in System32 takes ten times as long as to read them.
+        auto add = [&, m = fold(mask)](std::string name) {
+            if (mask_match(m, name)) f->entries.push_back(std::move(name));
+        };
         if (f->pipe_dir) {
-            for (auto& p : pipe_list()) f->entries.push_back(narrow(p.first));
+            for (auto& p : pipe_list()) add(narrow(p.first));
         } else {
             DIR* d = opendir(f->host_path.c_str());
             if (!d) return errno_status(errno);
-            while (dirent* e = readdir(d)) f->entries.emplace_back(e->d_name);
+            while (dirent* e = readdir(d)) add(e->d_name);
             closedir(d);
         }
         std::sort(f->entries.begin(), f->entries.end(), [](const std::string& a, const std::string& b) {
@@ -1185,8 +1191,7 @@ static NTSTATUS query_directory(Call& c, u64 h, u64 iosb, u64 buf, u32 len, u32 
         });
         f->listed = true;
         f->next_entry = 0;
-        f->mask = mask_ptr ? read_ustr(mask_ptr) : u"";
-        PN_TRACE("    list %s for '%s'", f->host_path.c_str(), narrow(f->mask).c_str());
+        PN_TRACE("    list %s for '%s'", f->host_path.c_str(), narrow(mask).c_str());
     }
     u64 at = buf, prev = 0;
     u32 used = 0;
@@ -1194,10 +1199,6 @@ static NTSTATUS query_directory(Call& c, u64 h, u64 iosb, u64 buf, u32 len, u32 
     while (f->next_entry < f->entries.size()) {
         const std::string& name = f->entries[f->next_entry];
         std::u16string w = widen(name);
-        if (!mask_match(f->mask, w)) {
-            ++f->next_entry;
-            continue;
-        }
         u32 size = dir_entry_size(cls, static_cast<u32>(w.size() * 2));
         u32 aligned = static_cast<u32>(align_up(size, 8));
         if (at - buf + size > len) {

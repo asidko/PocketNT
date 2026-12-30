@@ -1,0 +1,24 @@
+Report.txt: [Report.txt] 80000006 80000006
+REPORT.TXT: [Report.txt] 80000006 80000006
+report: [Report] 80000006 80000006
+report.tx: C000000F 80000006
+eport.txt: C000000F 80000006
+FOLDER: [Folder] 80000006 80000006
+<17b><d3><141><106>.TXT: [<17c><f3><142><107>.txt] 80000006 80000006
+ALONGN~1.TXT: C000000F 80000006
+none: C000000F 80000006
+*: [.] [..] [A long name.txt] [b.c] [Folder] [Report] [Report.txt] [report.txt.bak] [<17c><f3><142><107>.txt] 80000006 80000006
+rep*: [Report] [Report.txt] [report.txt.bak] 80000006 80000006
+*.TXT: [A long name.txt] [Report.txt] [<17c><f3><142><107>.txt] 80000006 80000006
+b?c: [b.c] 80000006 80000006
+<.txt: [A long name.txt] [Report.txt] [<17c><f3><142><107>.txt] 80000006 80000006
+report"txt: [Report.txt] 80000006 80000006
+report": [Report] 80000006 80000006
+report.txt"*: [Report.txt] [report.txt.bak] 80000006 80000006
+b>>>.c: [b.c] 80000006 80000006
+none*: C000000F 80000006
+one name: [Report.txt] 80000006, from the start: [Report.txt] 80000006
+one at a time, other masks later: [Report] [Report.txt] [report.txt.bak] 80000006, from the start: [Report] [Report.txt]
+not there: C000000F 80000006, made: [new.txt], deleted: 80000006
+empty again: 1
+[exit 0]
